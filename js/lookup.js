@@ -112,7 +112,7 @@ const Lookup = (() => {
 
   const complete = (p) => !!p && (usable(p.perServing) || usable(p.per100));
 
-  // Resolves to a product with nutrition, or null when neither database has it.
+  // Resolves to a product (which may lack nutrition numbers), or null if unknown.
   async function find(code) {
     let first = null;
     let failure = null;
@@ -129,7 +129,7 @@ const Lookup = (() => {
       }
     }
     if (failure) throw failure;
-    return null;
+    return first;
   }
 
   return { find, expandUpcE, complete, scale };

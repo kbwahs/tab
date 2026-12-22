@@ -229,3 +229,10 @@ dialog::backdrop { background: #000a; }
 .warning { margin-top: 12px; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 12px; background: var(--yolk); font-weight: 600; }
 .warning label { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; font-size: 15px; }
 .warning input { width: 22px; height: 22px; accent-color: var(--ink); }
+
+input[type="text"]::placeholder { color: #6d625c; }
+.foods { max-height: 38vh; overflow-y: auto; margin-top: 4px; }
+.food { display: block; width: 100%; text-align: left; padding: 9px 2px; border-bottom: 1px solid #1d151222; }
+.food span { display: block; }
+.food .detail { color: #5d514a; }
+details summary { min-height: 44px; display: flex; align-items: center; margin-top: 6px; font-weight: 700; text-decoration: underline; cursor: pointer; }

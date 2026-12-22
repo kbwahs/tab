@@ -204,9 +204,11 @@ function scanView() {
   camera();
 }
 
+// A 12-digit US code is often read as 13 digits with a leading zero.
+const normalizeCode = (digits) => (digits.length === 13 && digits.startsWith('0') ? digits.slice(1) : digits);
+
 async function lookUp(scanned, fresh = false) {
-  // A 12-digit US code is often read as 13 digits with a leading zero.
-  const code = scanned.length === 13 && scanned.startsWith('0') ? scanned.slice(1) : scanned;
+  const code = normalizeCode(scanned);
   const saved = !fresh && Store.product(code);
   if (saved) return productView(saved, true);
 
@@ -218,13 +220,15 @@ async function lookUp(scanned, fresh = false) {
   } catch (error) {
     if (mine !== request) return;
     return openSheet('Could not look it up', text(error.message),
-      button('Try again', () => lookUp(code, fresh), 'wide solid'), button('Scan another', scanView));
+      button('Try again', () => lookUp(code, fresh), 'wide solid'),
+      button('Type it in', () => foodForm({ code })), button('Scan another', scanView));
   }
   if (mine !== request) return;
-  if (!product) {
+  if (!Lookup.complete(product)) {
     return openSheet('No data for this barcode', text(`Barcode ${code}`),
-      text('Neither database has nutrition numbers for it. Typing them in yourself is the next step of the build.'),
-      button('Scan another', scanView, 'wide solid'));
+      text('Type it in once from the label and this barcode is remembered.'),
+      button('Type it in', () => foodForm({ code, name: product?.name, brand: product?.brand }), 'wide solid'),
+      button('Scan another', scanView));
   }
   save(() => Store.saveProduct(product));
   productView(product, false);
@@ -326,6 +330,7 @@ function productView(product, remembered) {
       ...pick.values,
     };
     if (!save(() => Store.addEntry(entry))) return;
+    if (Store.product(product.code)) save(() => Store.saveProduct({ ...product, usedAt: Date.now() }));
     sheet.close();
     showView('today');
     render(entry.id);
@@ -339,9 +344,12 @@ function productView(product, remembered) {
     scrollTo({ top: 0 });
   });
 
-  const origin = text(`${[product.brand, product.source].filter(Boolean).join(' · ')}${remembered ? ' · saved on this phone' : ''}. Check it against the label.`, 'fine');
+  const origin = text(`${[product.brand, product.source].filter(Boolean).join(' · ')}${remembered ? ' · saved on this phone' : ''}${product.source === OWN ? '' : '. Check it against the label.'}`, 'fine');
   const extra = [button('Scan another', scanView)];
-  if (remembered) extra.push(button('Look it up again', () => lookUp(product.code, true)));
+  extra.unshift(button('Edit numbers', () => foodForm(product)));
+  if (remembered && product.source !== OWN && isBarcode(product.code)) {
+    extra.push(button('Look it up again', () => lookUp(product.code, true)));
+  }
   openSheet(product.name, origin, form, ...extra);
   resetAmount();
 }
@@ -401,13 +409,17 @@ async function restore(file) {
 $('#prev-day').addEventListener('click', () => moveDay(-1));
 $('#next-day').addEventListener('click', () => moveDay(1));
 $('#open-scan').addEventListener('click', scanView);
-$('#open-add').addEventListener('click', () => openSheet('Add food',
-  text('Typing in your own food arrives in the next step. For now, add food by its barcode.'),
-  button('Scan barcode', scanView, 'wide solid'), numberEntry()));
+$('#open-add').addEventListener('click', () => addFoodView());
 document.querySelectorAll('[data-view]').forEach((tab) => tab.addEventListener('click', () => showView(tab.dataset.view)));
 
 $('#sheet-close').addEventListener('click', () => sheet.close());
-sheet.addEventListener('close', () => { request += 1; resumeCamera = null; Scanner.stop(); $('#sheet-body').replaceChildren(); });
+sheet.addEventListener('close', () => {
+  if (sheet.open) return; // this signal arrives late; a new sheet is already showing
+  request += 1;
+  resumeCamera = null;
+  Scanner.stop();
+  $('#sheet-body').replaceChildren();
+});
 
 $('#backup').addEventListener('click', backUp);
 $('#restore').addEventListener('click', () => $('#restore-file').click());

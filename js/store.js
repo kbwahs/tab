@@ -52,7 +52,18 @@ const Store = (() => {
     addEntry: (entry) => commit({ ...data, entries: [...data.entries, entry] }),
     removeEntry: (id) => commit({ ...data, entries: data.entries.filter((e) => e.id !== id) }),
     product: (code) => data.products[code],
-    saveProduct: (p) => commit({ ...data, products: { ...data.products, [p.code]: p } }),
+    products: () => Object.values(data.products),
+    saveProduct(p, replaces) {
+      const products = { ...data.products };
+      if (replaces) delete products[replaces];
+      products[p.code] = p;
+      commit({ ...data, products });
+    },
+    removeProduct(code) {
+      const products = { ...data.products };
+      delete products[code];
+      commit({ ...data, products });
+    },
 
     usdaKey: () => localStorage.getItem(USDA) || '',
     setUsdaKey: (key) => (key ? localStorage.setItem(USDA, key) : localStorage.removeItem(USDA)),

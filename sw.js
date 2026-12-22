@@ -1,16 +1,16 @@
 // Keeps a copy of the app on the phone so it opens without internet.
 'use strict';
 
-const CACHE = 'tab-v3';
+const CACHE = 'tab-v4';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/store.js', 'js/lookup.js', 'js/scan.js', 'js/main.js', 'js/foods.js', 'js/meals.js',
+  'js/store.js', 'js/lookup.js', 'js/scan.js', 'js/main.js', 'js/foods.js', 'js/meals.js', 'js/goals.js',
   'vendor/zxing/reader.js', 'vendor/zxing/zxing_reader.wasm',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {

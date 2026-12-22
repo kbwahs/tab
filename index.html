@@ -51,7 +51,7 @@
         </div>
       </section>
 
-      <p class="note">Example goals for now. Your own come in step 4.</p>
+      <button type="button" class="wide" id="set-goals">These are example goals. Set yours</button>
       <p class="note" id="partial-note" hidden>+ means “at least”: something is missing that number.</p>
 
       <div id="day-actions"></div>
@@ -68,6 +68,10 @@
 
     <section id="view-setup" class="page" hidden>
       <h1>Setup</h1>
+
+      <h2>Daily goals</h2>
+      <p id="goal-summary"></p>
+      <button type="button" class="wide solid" id="edit-goals">Set daily goals</button>
 
       <h2>Backup</h2>
       <p>Your food log lives only on this phone. Save a backup now and then.</p>
@@ -115,6 +119,7 @@
   <script src="js/scan.js"></script>
   <script src="js/foods.js"></script>
   <script src="js/meals.js"></script>
+  <script src="js/goals.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

@@ -1,0 +1,151 @@
+// Daily goals: calculated from your stats, or typed in. An estimate, not medical advice.
+'use strict';
+
+const Goals = (() => {
+  // Everyday movement only. Logged runs are added back separately, so they count once.
+  const ACTIVITY = [
+    ['1.2', 'Mostly sitting'],
+    ['1.375', 'Some walking or standing'],
+    ['1.55', 'On my feet most of the day'],
+    ['1.725', 'Physical job'],
+  ];
+  // Calories per day: a pound a week is about 500.
+  const AIMS = [
+    ['-500', 'Lose about 1 lb a week'],
+    ['-250', 'Lose about ½ lb a week'],
+    ['0', 'Stay the same'],
+    ['250', 'Gain about ½ lb a week'],
+    ['500', 'Gain about 1 lb a week'],
+  ];
+
+  // Returns { targets, note } or { error }.
+  function calculate({ sex, age, feet, inches, pounds, activity, aim }) {
+    if (sex !== 'female' && sex !== 'male') return { error: 'Choose female or male. The formula needs it.' };
+    if (!(age >= 1 && age <= 110)) return { error: 'Enter your age in years.' };
+    if (age < 18) return { error: 'This formula is for adults. Ask a doctor for your numbers, then type them below.' };
+    const totalInches = feet * 12 + inches;
+    if (!(feet >= 3 && feet <= 8 && inches >= 0 && inches < 12)) return { error: 'Enter your height in feet and inches.' };
+    if (!(pounds >= 60 && pounds <= 800)) return { error: 'Enter your weight in pounds.' };
+
+    const rest = 10 * (pounds * 0.45359237) + 6.25 * (totalInches * 2.54) - 5 * age + (sex === 'male' ? 5 : -161);
+    const burn = rest * Number(activity);
+    const bmi = (pounds * 703) / (totalInches ** 2);
+    let change = Number(aim);
+    const notes = [`You use about ${fmt(burn)} calories on a day without a run.`];
+    if (change < 0 && bmi < 18.5) {
+      change = 0;
+      notes.push('Your weight is already low for your height, so this does not cut calories. Talk to a doctor first.');
+    }
+    const floor = sex === 'male' ? 1500 : 1200;
+    let kcal = Math.round((burn + change) / 10) * 10;
+    if (kcal < floor) {
+      kcal = floor;
+      notes.push(`Raised to ${fmt(floor)}, the lowest this app will suggest.`);
+    }
+
+    const protein = Math.round(Math.min(0.8 * pounds, (kcal * 0.3) / 4));
+    const fat = Math.round((kcal * 0.3) / 9);
+    const carbs = Math.round((kcal - protein * 4 - fat * 9) / 4);
+    return {
+      targets: { kcal, protein, carbs, fat, fiber: Math.round((kcal / 1000) * 14), sugar: 50, sodium: 2300 },
+      note: notes.join(' '),
+    };
+  }
+
+  return { ACTIVITY, AIMS, calculate };
+})();
+
+const GOAL_FIELDS = [
+  ['kcal', 'Calories'], ['protein', 'Protein (g)'], ['carbs', 'Carbs (g)'], ['fat', 'Fat (g)'],
+  ['fiber', 'Fiber (g)'], ['sugar', 'Sugar limit (g)'], ['sodium', 'Sodium limit (mg)'],
+];
+
+function goalsView() {
+  const profile = Store.profile() || {};
+  const current = Store.targets();
+
+  const input = (id, value, mode = 'numeric') => el('input', {
+    type: 'text', id: `goal-${id}`, inputMode: mode, autocomplete: 'off', value: value ?? '',
+  });
+  const select = (id, options, value) => {
+    const node = el('select', { id: `goal-${id}` },
+      ...options.map(([v, label]) => el('option', { value: v, textContent: label })));
+    node.value = value ?? options[0][0];
+    return node;
+  };
+
+  const stats = {
+    sex: select('sex', [['', 'Choose'], ['female', 'Female'], ['male', 'Male']], profile.sex),
+    age: input('age', profile.age),
+    feet: input('feet', profile.feet),
+    inches: input('inches', profile.inches),
+    pounds: input('pounds', profile.pounds, 'decimal'),
+    activity: select('activity', Goals.ACTIVITY, profile.activity),
+    aim: select('aim', Goals.AIMS, profile.aim ?? '0'),
+  };
+  const goals = Object.fromEntries(GOAL_FIELDS.map(([key]) => [key, input(key, current?.[key])]));
+
+  const readProfile = () => ({
+    sex: stats.sex.value,
+    age: stats.age.value.trim() === '' ? null : typedNumber(stats.age),
+    feet: stats.feet.value.trim() === '' ? null : typedNumber(stats.feet),
+    inches: typedNumber(stats.inches), // blank means 0
+    pounds: stats.pounds.value.trim() === '' ? null : typedNumber(stats.pounds),
+    activity: stats.activity.value,
+    aim: stats.aim.value,
+  });
+
+  const note = text('', 'status');
+  note.setAttribute('role', 'status');
+  const error = text('', 'status');
+  error.setAttribute('role', 'alert');
+
+  const calculate = button('Calculate my goals', () => {
+    const result = Goals.calculate(readProfile());
+    note.textContent = result.error || `${result.note} Check the numbers below, then save.`;
+    if (result.targets) for (const [key] of GOAL_FIELDS) goals[key].value = result.targets[key];
+    error.textContent = '';
+  });
+
+  const pair = (a, b) => el('div', { className: 'pair' }, a, b);
+  const form = el('form', { noValidate: true },
+    el('h3', { textContent: 'Work them out' }),
+    pair(labelled('Sex', stats.sex), labelled('Age', stats.age)),
+    pair(labelled('Height (ft)', stats.feet), labelled('(in)', stats.inches)),
+    labelled('Weight (lb)', stats.pounds),
+    labelled('Daily activity, not counting runs', stats.activity),
+    labelled('Goal', stats.aim),
+    calculate, note,
+    el('h3', { textContent: 'Your daily goals' }),
+    text('Edit any number, or skip the calculator and type your own.', 'fine'),
+    labelled('Calories', goals.kcal),
+    pair(labelled('Protein (g)', goals.protein), labelled('Carbs (g)', goals.carbs)),
+    pair(labelled('Fat (g)', goals.fat), labelled('Fiber (g)', goals.fiber)),
+    pair(labelled('Sugar limit (g)', goals.sugar), labelled('Sodium limit (mg)', goals.sodium)),
+    error,
+    el('button', { type: 'submit', className: 'wide solid', textContent: 'Save goals' }));
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const targets = {};
+    for (const [key, label] of GOAL_FIELDS) {
+      const n = typedNumber(goals[key]);
+      if (!(n > 0 && n <= 100000)) {
+        error.textContent = `Enter a number above zero for ${label.toLowerCase()}.`;
+        goals[key].focus();
+        return;
+      }
+      targets[key] = Math.round(n);
+    }
+    const typed = readProfile();
+    const clean = Object.fromEntries(Object.entries(typed).filter(([, v]) => v !== null && !Number.isNaN(v)));
+    if (!save(() => Store.saveGoals(targets, clean))) return;
+    TARGET = targets;
+    sheet.close();
+    showView('today');
+    render();
+    scrollTo({ top: 0 });
+  });
+
+  openSheet('Daily goals', text('An estimate to start from, not medical advice. Stays on this phone.', 'fine'), form);
+}

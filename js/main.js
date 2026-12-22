@@ -1,7 +1,8 @@
 'use strict';
 
-// Placeholder goals until step 4.
-const TARGET = { kcal: 2200, protein: 150, carbs: 240, fat: 70, fiber: 30, sugar: 50, sodium: 2300 };
+// Example goals, used until you set your own.
+const EXAMPLE = { kcal: 2200, protein: 150, carbs: 240, fat: 70, fiber: 30, sugar: 50, sodium: 2300 };
+let TARGET = Store.targets() || EXAMPLE;
 
 const $ = (selector) => document.querySelector(selector);
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -89,6 +90,7 @@ function render(added) {
   const entries = Store.entriesOn(viewing);
   $('#day-title').textContent = dayName(viewing);
   $('#next-day').disabled = viewing === today();
+  $('#set-goals').hidden = !!Store.targets();
 
   const food = sumOf(entries, 'kcal');
   const left = TARGET.kcal - food.total;
@@ -390,6 +392,10 @@ function refreshSetup(message = '') {
   $('#last-backup').textContent = last
     ? `Last backup: ${new Date(last).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
     : 'Last backup: never';
+  const goals = Store.targets();
+  $('#goal-summary').textContent = goals
+    ? `${fmt(goals.kcal)} calories · protein ${fmt(goals.protein)}g · carbs ${fmt(goals.carbs)}g · fat ${fmt(goals.fat)}g`
+    : 'Not set yet. Example numbers are showing.';
   $('#usda-key').value = Store.usdaKey();
   $('#setup-status').textContent = message;
 }
@@ -417,6 +423,7 @@ async function restore(file) {
     const data = Store.readBackup(await file.text());
     if (!confirm(`Replace everything on this phone with this backup (${data.entries.length} logged foods)?`)) return;
     Store.replaceAll(data);
+    TARGET = Store.targets() || EXAMPLE;
     render();
     renderSaved();
     refreshSetup('Backup restored.');
@@ -427,6 +434,8 @@ async function restore(file) {
 
 /* ---------- start ---------- */
 
+$('#set-goals').addEventListener('click', goalsView);
+$('#edit-goals').addEventListener('click', goalsView);
 $('#prev-day').addEventListener('click', () => moveDay(-1));
 $('#next-day').addEventListener('click', () => moveDay(1));
 $('#open-scan').addEventListener('click', scanView);

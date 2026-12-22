@@ -39,8 +39,12 @@ function moveDay(step) {
 
 const sumOf = (items, key) => ({
   total: items.reduce((n, f) => n + (f[key] ?? 0), 0),
-  partial: items.some((f) => f[key] === null),
+  partial: items.some((f) => isPartial(f, key)),
 });
+
+// Unknown, or only partly known (a recipe with a gap in one ingredient).
+const isPartial = (f, key) => f[key] === null || !!f.atLeast?.includes(key);
+const shown = (f, key) => (f[key] === null ? '—' : fmt(f[key]) + (f.atLeast?.includes(key) ? '+' : ''));
 
 const heading = (title, value = '') => el('h2', {}, el('span', { textContent: title }), el('span', { textContent: value }));
 
@@ -62,9 +66,15 @@ function entryLine(entry, added) {
     if (save(() => Store.removeEntry(entry.id))) render();
   });
   const line = lineFor(entry.name,
-    `${entry.detail} · P ${known(entry.protein)}  C ${known(entry.carbs)}  F ${known(entry.fat)}`,
-    known(entry.kcal), remove);
+    `${entry.detail} · P ${shown(entry, 'protein')}  C ${shown(entry, 'carbs')}  F ${shown(entry, 'fat')}`,
+    shown(entry, 'kcal'), remove);
   if (entry.id === added) line.classList.add('added');
+  // Tap the food to change its amount or meal.
+  const what = line.querySelector('.what');
+  what.setAttribute('role', 'button');
+  what.tabIndex = 0;
+  what.addEventListener('click', () => entryView(entry));
+  what.addEventListener('keydown', (event) => { if (event.key === 'Enter') entryView(entry); });
   return line;
 }
 
@@ -107,7 +117,12 @@ function render(added) {
     const sum = sumOf(items, 'kcal');
     meals.append(el('section', { className: 'meal' },
       heading(meal, fmt(sum.total) + (sum.partial ? '+' : '')),
-      ...items.map((e) => entryLine(e, added))));
+      ...items.map((e) => entryLine(e, added)),
+      button('Save as meal', () => saveMealView(meal, items), 'quiet')));
+  }
+  $('#day-actions').replaceChildren();
+  if (Store.entriesOn(dayBefore(viewing)).length) {
+    $('#day-actions').append(button(viewing === today() ? 'Copy yesterday' : 'Copy the day before', copyView));
   }
   if (!entries.length) {
     meals.append(el('p', { className: 'empty', textContent: 'Nothing logged yet. Tap Scan barcode to start.' }));
@@ -137,6 +152,7 @@ function save(action) {
 
 const sheet = $('#sheet');
 let request = 0; // ignore answers that arrive after the sheet moved on
+let picking = null; // set while choosing a recipe ingredient
 let resumeCamera = null;
 
 function openSheet(title, ...content) {
@@ -256,12 +272,22 @@ function suspects(product) {
   return bad;
 }
 
+function bump(food) {
+  for (const key of ['kcal', 'protein', 'carbs', 'fat']) {
+    if (!food[key]) continue;
+    const box = $(`[data-box="${key}"]`);
+    box.classList.remove('bump');
+    void box.offsetWidth; // restart the animation
+    box.classList.add('bump');
+  }
+}
+
 function productView(product, remembered) {
   const byServing = product.perServing && Lookup.complete({ perServing: product.perServing });
   const byWeight = product.per100 && Lookup.complete({ per100: product.per100 });
 
   const unit = el('select', { id: 'unit' });
-  if (byServing) unit.append(el('option', { value: 'serving', textContent: `servings of ${product.servingLabel}` }));
+  if (byServing) unit.append(el('option', { value: 'serving', textContent: product.servingLabel === 'serving' ? 'servings' : `servings of ${product.servingLabel}` }));
   if (byWeight) unit.append(el('option', { value: 'weight', textContent: 'grams or ml' }));
   const amount = el('input', { type: 'text', inputMode: 'decimal', id: 'amount', autocomplete: 'off' });
   const meal = el('select', { id: 'meal' }, ...MEAL_NAMES.map((m) => el('option', { value: m, textContent: m })));
@@ -275,7 +301,7 @@ function productView(product, remembered) {
     el('label', {}, leaveOut, ' Leave it out (count as unknown)'));
   const facts = el('dl', { className: 'facts' });
   const missing = text('', 'status');
-  const add = el('button', { type: 'submit', className: 'wide solid', textContent: `Add to ${dayName(viewing).toLowerCase() === 'today' ? 'today' : dayName(viewing)}` });
+  const add = el('button', { type: 'submit', className: 'wide solid', textContent: picking ? 'Add to recipe' : `Add to ${viewing === today() ? 'today' : dayName(viewing)}` });
 
   // The numbers for the chosen amount, or null if the amount is not usable.
   const chosen = () => {
@@ -285,6 +311,7 @@ function productView(product, remembered) {
       ? { values: Lookup.scale(product.perServing, n), detail: `${n} × ${product.servingLabel}` }
       : { values: Lookup.scale(product.per100, n / 100), detail: `${n} g/ml` };
     if (leaveOut.checked) for (const key of doubtful) pick.values[key] = null;
+    pick.atLeast = (product.atLeast || []).filter((key) => pick.values[key] !== null);
     return pick;
   };
 
@@ -295,7 +322,7 @@ function productView(product, remembered) {
       ['Fiber', 'fiber', 'g'], ['Sugar', 'sugar', 'g'], ['Sodium', 'sodium', 'mg']];
     facts.replaceChildren(...rows.map(([label, key, suffix]) => el('div', {},
       el('dt', { textContent: label }),
-      el('dd', { textContent: !pick || pick.values[key] === null ? '—' : fmt(pick.values[key]) + suffix }))));
+      el('dd', { textContent: !pick || pick.values[key] === null ? '—' : shown({ ...pick.values, atLeast: pick.atLeast }, key) + suffix }))));
     const gaps = pick ? rows.filter(([, key]) => pick.values[key] === null).map(([label]) => label.toLowerCase()) : [];
     missing.textContent = gaps.length ? `Not listed: ${gaps.join(', ')}. These count as unknown.` : '';
   };
@@ -313,41 +340,33 @@ function productView(product, remembered) {
     el('div', { className: 'pair' },
       el('div', { className: 'narrow' }, el('label', { htmlFor: 'amount', textContent: 'Amount' }), amount),
       el('div', {}, el('label', { htmlFor: 'unit', textContent: 'Unit' }), unit)),
-    el('label', { htmlFor: 'meal', textContent: 'Meal' }), meal,
+    ...(picking ? [] : [el('label', { htmlFor: 'meal', textContent: 'Meal' }), meal]),
     warning, facts, missing, add);
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     const pick = chosen();
     if (!pick) return;
-    const entry = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      date: viewing,
-      meal: meal.value,
+    const item = {
       name: product.name,
       detail: pick.detail,
       code: product.code,
       ...pick.values,
+      ...(pick.atLeast.length ? { atLeast: pick.atLeast } : {}),
     };
+    if (picking) return picking.add(item);
+    const entry = { id: newId(), date: viewing, meal: meal.value, ...item };
     if (!save(() => Store.addEntry(entry))) return;
     if (Store.product(product.code)) save(() => Store.saveProduct({ ...product, usedAt: Date.now() }));
-    sheet.close();
-    showView('today');
-    render(entry.id);
-    for (const key of ['kcal', 'protein', 'carbs', 'fat']) {
-      if (!entry[key]) continue;
-      const box = $(`[data-box="${key}"]`);
-      box.classList.remove('bump');
-      void box.offsetWidth; // restart the animation
-      box.classList.add('bump');
-    }
-    scrollTo({ top: 0 });
+    finishAdding(entry);
   });
 
-  const origin = text(`${[product.brand, product.source].filter(Boolean).join(' · ')}${remembered ? ' · saved on this phone' : ''}${product.source === OWN ? '' : '. Check it against the label.'}`, 'fine');
+  const origin = text(`${[product.brand, product.source].filter(Boolean).join(' · ')}${remembered ? ' · saved on this phone' : ''}${product.source === OWN || product.source === RECIPE ? '' : '. Check it against the label.'}`, 'fine');
   const extra = [button('Scan another', scanView)];
-  extra.unshift(button('Edit numbers', () => foodForm(product)));
-  if (remembered && product.source !== OWN && isBarcode(product.code)) {
+  extra.unshift(product.source === RECIPE
+    ? button('Edit recipe', () => editRecipe(product))
+    : button('Edit numbers', () => foodForm(product)));
+  if (remembered && product.source !== OWN && product.source !== RECIPE && isBarcode(product.code)) {
     extra.push(button('Look it up again', () => lookUp(product.code, true)));
   }
   openSheet(product.name, origin, form, ...extra);
@@ -363,6 +382,7 @@ function showView(name) {
     else tab.removeAttribute('aria-current');
   });
   if (name === 'setup') refreshSetup();
+  if (name === 'saved') renderSaved();
 }
 
 function refreshSetup(message = '') {
@@ -398,6 +418,7 @@ async function restore(file) {
     if (!confirm(`Replace everything on this phone with this backup (${data.entries.length} logged foods)?`)) return;
     Store.replaceAll(data);
     render();
+    renderSaved();
     refreshSetup('Backup restored.');
   } catch (error) {
     refreshSetup(error.message);
@@ -412,11 +433,17 @@ $('#open-scan').addEventListener('click', scanView);
 $('#open-add').addEventListener('click', () => addFoodView());
 document.querySelectorAll('[data-view]').forEach((tab) => tab.addEventListener('click', () => showView(tab.dataset.view)));
 
-$('#sheet-close').addEventListener('click', () => sheet.close());
+$('#sheet-close').addEventListener('click', () => {
+  if (picking) return picking.back(); // back to the recipe, not all the way out
+  if (draft?.changed && !confirm('Close without saving this recipe?')) return;
+  sheet.close();
+});
 sheet.addEventListener('close', () => {
   if (sheet.open) return; // this signal arrives late; a new sheet is already showing
   request += 1;
   resumeCamera = null;
+  picking = null;
+  draft = null;
   Scanner.stop();
   $('#sheet-body').replaceChildren();
 });

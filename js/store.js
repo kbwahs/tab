@@ -9,24 +9,31 @@ const Store = (() => {
   const USDA = 'tab.usdaKey';
   const BACKED_UP = 'tab.lastBackup';
 
-  const empty = () => ({ version: 1, entries: [], products: {} });
+  const empty = () => ({ version: 1, entries: [], products: {}, meals: [] });
   const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
   const amount = (v) => v === null || (Number.isFinite(v) && v >= 0);
   const nutrientsOk = (o) => isObject(o) && NUTRIENTS.every((k) => amount(o[k]));
 
-  const entryOk = (e) => isObject(e)
-    && typeof e.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date)
-    && MEAL_NAMES.includes(e.meal) && typeof e.name === 'string' && typeof e.detail === 'string'
-    && nutrientsOk(e);
+  // atLeast marks numbers that are only partly known.
+  const marksOk = (a) => a === undefined || (Array.isArray(a) && a.every((k) => NUTRIENTS.includes(k)));
+  const itemOk = (i) => isObject(i) && typeof i.name === 'string' && typeof i.detail === 'string'
+    && nutrientsOk(i) && marksOk(i.atLeast);
+  const entryOk = (e) => itemOk(e)
+    && typeof e.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && MEAL_NAMES.includes(e.meal);
+  const mealOk = (m) => isObject(m) && typeof m.id === 'string' && typeof m.name === 'string'
+    && Array.isArray(m.items) && m.items.length > 0 && m.items.every(itemOk);
 
   const productOk = (p) => isObject(p)
     && typeof p.code === 'string' && typeof p.name === 'string'
     && (p.per100 === null || nutrientsOk(p.per100))
-    && (p.perServing === null || nutrientsOk(p.perServing));
+    && (p.perServing === null || nutrientsOk(p.perServing))
+    && marksOk(p.atLeast)
+    && (p.ingredients === undefined || (Array.isArray(p.ingredients) && p.ingredients.every(itemOk) && p.servings > 0));
 
   const valid = (d) => isObject(d) && d.version === 1
     && Array.isArray(d.entries) && d.entries.every(entryOk)
-    && isObject(d.products) && Object.values(d.products).every(productOk);
+    && isObject(d.products) && Object.values(d.products).every(productOk)
+    && (d.meals === undefined || (Array.isArray(d.meals) && d.meals.every(mealOk)));
 
   function load() {
     const raw = localStorage.getItem(DATA);
@@ -51,6 +58,11 @@ const Store = (() => {
     entriesOn: (date) => data.entries.filter((e) => e.date === date),
     addEntry: (entry) => commit({ ...data, entries: [...data.entries, entry] }),
     removeEntry: (id) => commit({ ...data, entries: data.entries.filter((e) => e.id !== id) }),
+    addEntries: (list) => commit({ ...data, entries: [...data.entries, ...list] }),
+    updateEntry: (entry) => commit({ ...data, entries: data.entries.map((e) => (e.id === entry.id ? entry : e)) }),
+    meals: () => data.meals || [],
+    saveMeal: (meal) => commit({ ...data, meals: [...(data.meals || []).filter((m) => m.id !== meal.id), meal] }),
+    removeMeal: (id) => commit({ ...data, meals: (data.meals || []).filter((m) => m.id !== id) }),
     product: (code) => data.products[code],
     products: () => Object.values(data.products),
     saveProduct(p, replaces) {

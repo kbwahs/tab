@@ -2,11 +2,19 @@
 'use strict';
 
 const OWN = 'Your entry';
+const RECIPE = 'Recipe';
 const isBarcode = (code) => /^\d+$/.test(code);
 
 function addFoodView() {
-  const foods = Store.products().sort((a, b) => (b.usedAt || 0) - (a.usedAt || 0) || a.name.localeCompare(b.name));
+  // A recipe cannot be an ingredient of itself.
+  const foods = Store.products()
+    .filter((f) => !picking || f.code !== draft.code)
+    .sort((a, b) => (b.usedAt || 0) - (a.usedAt || 0) || a.name.localeCompare(b.name));
   const content = [button('New food', () => foodForm(), 'wide solid')];
+  if (!picking && Store.meals().length) {
+    content.push(el('label', { textContent: 'My meals' }), el('div', { className: 'foods short' },
+      ...Store.meals().map((m) => rowButton(m.name, `${m.items.length} ${m.items.length === 1 ? 'food' : 'foods'}`, () => mealView(m)))));
+  }
 
   if (foods.length) {
     const search = el('input', { type: 'text', id: 'search', autocomplete: 'off', placeholder: 'Name or brand' });
@@ -19,7 +27,7 @@ function addFoodView() {
         const per = food.perServing ? food.servingLabel : '100 g/ml';
         const row = el('button', { type: 'button', className: 'food' },
           el('span', { className: 'name', textContent: food.name }),
-          el('span', { className: 'detail', textContent: `${per} · ${known(set.kcal)} cal` }));
+          el('span', { className: 'detail', textContent: `${per} · ${shown({ ...set, atLeast: food.atLeast }, 'kcal')} cal` }));
         row.addEventListener('click', () => productView(food, true));
         return row;
       }));
@@ -31,7 +39,7 @@ function addFoodView() {
   }
 
   content.push(button('Scan barcode', scanView), numberEntry());
-  openSheet('Add food', ...content);
+  openSheet(picking ? 'Add ingredient' : 'Add food', ...content);
 }
 
 // `from` pre-fills the form: a saved food to edit, or what little a database knew.

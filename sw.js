@@ -1,7 +1,7 @@
 // Keeps a copy of the app on the phone so it opens without internet.
 'use strict';
 
-const CACHE = 'tab-v4';
+const CACHE = 'tab-v5';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/store.js', 'js/lookup.js', 'js/scan.js', 'js/main.js', 'js/foods.js', 'js/meals.js', 'js/goals.js',

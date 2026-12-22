@@ -236,3 +236,17 @@ input[type="text"]::placeholder { color: #6d625c; }
 .food span { display: block; }
 .food .detail { color: #5d514a; }
 details summary { min-height: 44px; display: flex; align-items: center; margin-top: 6px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+.what[role="button"] { cursor: pointer; }
+.what:focus-visible { outline: 3px solid var(--yolk); }
+.quiet { display: block; margin-left: auto; min-height: 44px; font-size: 14px; font-weight: 700; text-decoration: underline; color: var(--muted); }
+.page .food { border-bottom-color: #f7f2e61f; }
+.page .food .detail { color: var(--muted); }
+.foods.short { max-height: 18vh; }
+.check { display: flex; align-items: center; gap: 12px; padding: 10px 0; margin: 0; border-bottom: 1px solid #1d151222; }
+.check input { width: 24px; height: 24px; flex: 0 0 auto; accent-color: var(--ink); }
+.check span span { display: block; }
+.check .detail { font-weight: 400; color: #5d514a; }
+dialog .detail { color: #5d514a; }
+dialog .line { border-bottom-color: #1d151222; }
+dialog .remove { color: #5d514a; }

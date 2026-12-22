@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://world.openfoodfacts.org https://api.nal.usda.gov; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#2a1b14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Tab">
+  <title>Tab</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <main class="table">
+    <section id="view-today">
+      <header class="daynav">
+        <button type="button" class="arrow" id="prev-day" aria-label="Previous day">&lsaquo;</button>
+        <h1 id="day-title"></h1>
+        <button type="button" class="arrow" id="next-day" aria-label="Next day">&rsaquo;</button>
+      </header>
+
+      <section class="tray" aria-label="Day totals" aria-live="polite">
+        <div class="box calories" data-box="kcal">
+          <div class="fill"></div>
+          <div class="content">
+            <h2>Calories <span data-word>left</span></h2>
+            <p class="hero" data-rest></p>
+            <dl>
+              <div><dt>Food</dt><dd data-food></dd></div>
+              <div><dt>Goal</dt><dd data-goal></dd></div>
+            </dl>
+          </div>
+        </div>
+        <div class="box protein" data-box="protein">
+          <div class="fill"></div>
+          <div class="content"><h2>Protein</h2><p class="big" data-eaten></p><p class="sub">eaten</p><p class="rest" data-rest></p></div>
+        </div>
+        <div class="box carbs" data-box="carbs">
+          <div class="fill"></div>
+          <div class="content"><h2>Carbs</h2><p class="big" data-eaten></p><p class="sub">eaten</p><p class="rest" data-rest></p></div>
+        </div>
+        <div class="box fat" data-box="fat">
+          <div class="fill"></div>
+          <div class="content"><h2>Fat</h2><p class="big" data-eaten></p><p class="sub">eaten</p><p class="rest" data-rest></p></div>
+        </div>
+      </section>
+
+      <p class="note">Example goals for now. Your own come in step 4.</p>
+      <p class="note" id="partial-note" hidden>+ means “at least”: something is missing that number.</p>
+
+      <div id="meals"></div>
+      <section class="meal" id="extras" aria-label="Fiber, sugar and sodium"></section>
+    </section>
+
+    <section id="view-saved" class="page" hidden>
+      <h1>Saved</h1>
+      <p>Saved meals and recipes arrive in step 3.</p>
+      <p>Barcodes you scan are already remembered on this phone, so scanning one again works without internet.</p>
+    </section>
+
+    <section id="view-week" class="page" hidden>
+      <h1>Week</h1>
+      <p>Your weekly summary and weight trend arrive in step 7.</p>
+    </section>
+
+    <section id="view-setup" class="page" hidden>
+      <h1>Setup</h1>
+
+      <h2>Backup</h2>
+      <p>Your food log lives only on this phone. Save a backup now and then.</p>
+      <p id="last-backup"></p>
+      <button type="button" class="wide solid" id="backup">Back up my data</button>
+      <button type="button" class="wide" id="restore">Restore from a backup</button>
+      <input type="file" id="restore-file" accept=".json,application/json" hidden>
+
+      <h2>Second food database (optional)</h2>
+      <p>Open Food Facts is always used. For more US products, you can add your own free USDA key. It stays on this phone and is left out of backups.</p>
+      <p><a href="https://fdc.nal.usda.gov/api-key-signup" target="_blank" rel="noopener noreferrer">Get a free USDA key</a></p>
+      <label for="usda-key">USDA key</label>
+      <input type="text" id="usda-key" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button type="button" class="wide" id="save-key">Save key</button>
+
+      <p class="status" id="setup-status" role="status"></p>
+      <p class="fine">Food data: Open Food Facts (openfoodfacts.org, ODbL) and USDA FoodData Central. Scanner: zxing-wasm.</p>
+    </section>
+  </main>
+
+  <nav class="dock" aria-label="Main">
+    <div class="actions">
+      <button type="button" class="scan" id="open-scan">Scan barcode</button>
+      <button type="button" class="add" id="open-add">+ Add food</button>
+    </div>
+    <div class="tabs">
+      <button type="button" data-view="today" aria-current="page">Today</button>
+      <button type="button" data-view="saved">Saved</button>
+      <button type="button" data-view="week">Week</button>
+      <button type="button" data-view="setup">Setup</button>
+    </div>
+  </nav>
+
+  <dialog id="sheet" aria-labelledby="sheet-title">
+    <div class="sheet-head">
+      <h2 id="sheet-title"></h2>
+      <button type="button" class="close" id="sheet-close">Close</button>
+    </div>
+    <div id="sheet-body"></div>
+  </dialog>
+
+  <script src="vendor/zxing/reader.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/lookup.js"></script>
+  <script src="js/scan.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

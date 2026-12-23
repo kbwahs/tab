@@ -10,7 +10,14 @@ function addFoodView() {
   const foods = Store.products()
     .filter((f) => !picking || f.code !== draft.code)
     .sort((a, b) => (b.usedAt || 0) - (a.usedAt || 0) || a.name.localeCompare(b.name));
-  const content = [button('New food', () => foodForm(), 'wide solid')];
+  const content = [];
+  const recent = foods.filter((f) => f.usedAt).slice(0, 6);
+  if (recent.length) content.push(el('label', { textContent: 'Recent' }), ...recent.map(recentRow));
+  content.push(
+    button('Search by name', searchView, 'wide solid'),
+    button('New food', () => foodForm()),
+  );
+  if (!picking) content.push(button('Quick add (not saved)', quickView));
   if (!picking && Store.meals().length) {
     content.push(el('label', { textContent: 'My meals' }), el('div', { className: 'foods short' },
       ...Store.meals().map((m) => rowButton(m.name, `${m.items.length} ${m.items.length === 1 ? 'food' : 'foods'}`, () => mealView(m)))));
@@ -40,6 +47,111 @@ function addFoodView() {
 
   content.push(button('Scan barcode', scanView), numberEntry());
   openSheet(picking ? 'Add ingredient' : 'Add food', ...content);
+}
+
+// A recent food: the name opens it, the button adds the same amount as last time.
+function recentRow(food) {
+  const last = food.last || (food.perServing ? { unit: 'serving', n: 1 } : null);
+  const pick = last && portion(food, last.unit, last.n);
+  const open = rowButton(food.name,
+    pick ? `${pick.detail} · ${shown({ ...pick.values, atLeast: pick.atLeast }, 'kcal')} cal` : 'Choose an amount',
+    () => productView(food, true));
+  const row = el('div', { className: 'recent' }, open);
+  if (pick) {
+    const add = button('Add', () => {
+      const item = itemFor(food, pick);
+      const used = { ...food, usedAt: Date.now() };
+      if (picking) {
+        save(() => Store.saveProduct(used));
+        return picking.add(item);
+      }
+      const entry = { id: newId(), date: viewing, meal: defaultMeal(), ...item };
+      if (!save(() => Store.addEntry(entry))) return;
+      save(() => Store.saveProduct(used));
+      finishAdding(entry);
+    }, 'plus');
+    add.setAttribute('aria-label', `Add ${food.name}, ${pick.detail}`);
+    row.append(add);
+  }
+  return row;
+}
+
+// Calories and whatever else is known, logged once and not kept as a food.
+function quickView() {
+  const box = (id, label, mode = 'decimal') => {
+    const input = el('input', { type: 'text', inputMode: mode, id: `quick-${id}`, autocomplete: 'off' });
+    return { input, box: labelled(label, input) };
+  };
+  const name = box('name', 'Name (optional)', 'text');
+  const numbers = {
+    kcal: box('kcal', 'Calories'), protein: box('protein', 'Protein (g)'),
+    carbs: box('carbs', 'Carbs (g)'), fat: box('fat', 'Fat (g)'),
+  };
+  const meal = mealSelect(defaultMeal());
+  const error = text('', 'status');
+  error.setAttribute('role', 'alert');
+  const pair = (a, b) => el('div', { className: 'pair' }, numbers[a].box, numbers[b].box);
+
+  const form = el('form', { noValidate: true },
+    name.box, pair('kcal', 'protein'), pair('carbs', 'fat'), labelled('Meal', meal), error,
+    el('button', { type: 'submit', className: 'wide solid', textContent: `Add to ${viewing === today() ? 'today' : dayName(viewing)}` }));
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const values = Object.fromEntries(NUTRIENTS.map((k) => [k, null])); // blank stays unknown
+    for (const [key, field] of Object.entries(numbers)) {
+      if (!field.input.value.trim()) continue;
+      const n = typedNumber(field.input);
+      if (!(n >= 0 && n <= 100000)) { error.textContent = 'Use plain numbers, or leave a box blank.'; return; }
+      values[key] = n;
+    }
+    if (Object.values(values).every((v) => v === null)) { error.textContent = 'Fill in at least one number.'; return; }
+    const entry = {
+      id: newId(), date: viewing, meal: meal.value,
+      name: name.input.value.trim() || 'Quick add', detail: '1 × quick add', ...values,
+    };
+    if (save(() => Store.addEntry(entry))) finishAdding(entry);
+  });
+  openSheet('Quick add', form);
+}
+
+// Generic foods with no barcode, from the USDA database.
+function searchView() {
+  const key = Store.usdaKey();
+  if (!key) {
+    const content = [text('Searching by name uses the free USDA database, with your own free key. Add the key in Setup.')];
+    if (!picking) content.push(button('Open Setup', () => { sheet.close(); showView('setup'); }, 'wide solid'));
+    return openSheet('Search by name', ...content);
+  }
+  const input = el('input', { type: 'text', id: 'name-search', autocomplete: 'off', placeholder: 'banana, chicken breast…' });
+  const results = el('div', {});
+  const form = el('form', { className: 'code-form' },
+    el('label', { htmlFor: 'name-search', textContent: 'Food name' }),
+    el('div', { className: 'pair' }, input, el('button', { type: 'submit', textContent: 'Search' })));
+  let latest = 0;
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const wanted = input.value.trim();
+    if (!wanted) return;
+    input.blur();
+    latest += 1;
+    const mine = latest;
+    results.replaceChildren(text('Searching…', 'status'));
+    let found;
+    try {
+      found = await Lookup.search(wanted, key);
+    } catch (error) {
+      if (mine === latest) results.replaceChildren(text(error.message, 'status'));
+      return;
+    }
+    if (mine !== latest) return;
+    results.replaceChildren(...(found.length
+      ? found.map((food) => rowButton(food.name, `100 g · ${shown(food.per100, 'kcal')} cal`,
+        // Keep the amount you used before, if you have logged this food already.
+        () => productView(Store.product(food.code) || food, !!Store.product(food.code))))
+      : [text('Nothing found. Try a simpler name.', 'status')]));
+  });
+  openSheet('Search by name', form, results);
+  input.focus();
 }
 
 // `from` pre-fills the form: a saved food to edit, or what little a database knew.

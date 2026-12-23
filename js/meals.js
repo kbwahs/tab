@@ -50,9 +50,9 @@ function finishAdding(entry) {
 
 function entryView(entry) {
   const servings = entry.detail.match(/^([\d.]+) × (.*)$/);
-  const weight = entry.detail.match(/^([\d.]+) g\/ml$/);
+  const weight = entry.detail.match(/^([\d.]+) (g\/ml|oz)$/);
   const before = Number((weight || servings)?.[1] ?? 1);
-  const detailFor = (n) => (weight ? `${n} g/ml` : `${n} × ${servings ? servings[2] : entry.detail}`);
+  const detailFor = (n) => (weight ? `${n} ${weight[2]}` : `${n} × ${servings ? servings[2] : entry.detail}`);
 
   const amount = el('input', { type: 'text', inputMode: 'decimal', id: 'amount', autocomplete: 'off', value: String(before) });
   const meal = mealSelect(entry.meal);
@@ -73,7 +73,7 @@ function entryView(entry) {
   amount.addEventListener('input', update);
 
   const form = el('form', {},
-    labelled(weight ? 'Amount (g / ml)' : 'Amount (servings)', amount),
+    labelled(weight ? `Amount (${weight[2] === 'oz' ? 'oz' : 'g / ml'})` : 'Amount (servings)', amount),
     labelled('Meal', meal), preview, submit);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -82,8 +82,8 @@ function entryView(entry) {
   });
 
   openSheet(entry.name, text(entry.detail, 'fine'), form, button('Remove from this day', () => {
-    if (!confirm(`Remove ${entry.name}?`)) return;
-    if (save(() => Store.removeEntry(entry.id))) { sheet.close(); render(); }
+    sheet.close();
+    removeEntry(entry);
   }));
   update();
 }

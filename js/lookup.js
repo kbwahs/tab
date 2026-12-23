@@ -35,6 +35,7 @@ const Lookup = (() => {
     }
     if (response.status === 404) return null;
     if (response.status === 429) throw new Error('The food database is busy. Wait a minute and try again.');
+    if (response.status === 403) throw new Error('The USDA key was not accepted. Check it in Setup.');
     if (!response.ok) throw new Error(`The food database had a problem (${response.status}). Try again.`);
     return response.json();
   }
@@ -110,6 +111,37 @@ const Lookup = (() => {
     };
   }
 
+  // Generic foods (fruit, meat, vegetables), listed per 100 g.
+  async function search(name, key) {
+    const json = await getJson('https://api.nal.usda.gov/fdc/v1/foods/search?dataType=Foundation,SR%20Legacy'
+      + `&pageSize=25&requireAllWords=true&query=${encodeURIComponent(name)}&api_key=${encodeURIComponent(key)}`);
+    return (json?.foods || []).map((food) => {
+      const get = (...ids) => {
+        for (const id of ids) {
+          const value = num(food.foodNutrients?.find((x) => x.nutrientId === id)?.value);
+          if (value !== null) return value;
+        }
+        return null;
+      };
+      const per100 = {
+        kcal: get(1008, 2048, 2047), protein: get(1003), carbs: get(1005), fat: get(1004),
+        fiber: get(1079), sugar: get(2000, 1063), sodium: get(1093),
+      };
+      return {
+        code: `usda-${food.fdcId}`, name: String(food.description || 'Unnamed food'), brand: '',
+        source: 'USDA FoodData Central', servingLabel: '100 g', servingGrams: null,
+        per100, perServing: null, solid: true,
+      };
+    }).filter((food) => usable(food.per100))
+      // Plain raw foods first, baby food last.
+      .sort((a, b) => rank(a) - rank(b));
+  }
+
+  function rank(food) {
+    if (/^babyfood/i.test(food.name)) return 2;
+    return /\braw\b/i.test(food.name) ? 0 : 1;
+  }
+
   const complete = (p) => !!p && (usable(p.perServing) || usable(p.per100));
 
   // Resolves to a product (which may lack nutrition numbers), or null if unknown.
@@ -132,5 +164,5 @@ const Lookup = (() => {
     return first;
   }
 
-  return { find, expandUpcE, complete, scale };
+  return { find, search, expandUpcE, complete, scale };
 })();

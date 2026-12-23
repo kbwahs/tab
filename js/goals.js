@@ -222,8 +222,9 @@ function runLine(run) {
   const remove = el('button', { type: 'button', className: 'remove', textContent: '×' });
   remove.setAttribute('aria-label', `Remove ${run.miles} mile run`);
   remove.addEventListener('click', () => {
-    if (!confirm(`Remove the ${run.miles} mile run?`)) return;
-    if (save(() => Store.removeRun(run.id))) render();
+    if (!save(() => Store.removeRun(run.id))) return;
+    render();
+    offerUndo('Removed the run', () => Store.addRun(run));
   });
   const detail = [
     run.minutes ? `${fmt(run.minutes)} min` : '',

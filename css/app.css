@@ -43,20 +43,35 @@ button:focus-visible { outline: 3px solid var(--yolk); outline-offset: 2px; }
 
 /* The tray: black lacquer with a soft sheen along the rim */
 .tray {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas: "calories calories protein" "carbs fat protein";
   gap: 8px;
-  padding: 10px;
-  border-radius: 22px;
+  padding: 12px;
+  border-radius: 28px;
   background: linear-gradient(165deg, #2b2220 0, var(--lacquer) 35%);
   box-shadow: inset 0 1px 0 #ffffff30, inset 0 -2px 0 #000, 0 14px 28px #0009, 0 3px 6px #0008;
+}
+
+/* Painted line just inside the rim */
+.tray::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px solid var(--ginger);
+  border-radius: 24px;
+  pointer-events: none;
 }
 
 /* Compartments sit slightly below the rim */
 .box {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--rice);
   color: var(--ink);
   text-align: center;
@@ -85,16 +100,17 @@ button:focus-visible { outline: 3px solid var(--yolk); outline-offset: 2px; }
 
 h2 { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 
-.calories { grid-column: 1 / -1; --tone: #f7cdd2; padding: 10px 14px 8px; }
-.hero { font-size: 68px; font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
-.calories dl { display: flex; justify-content: space-between; border-top: 1px solid #1d151233; padding-top: 6px; }
-.calories dl div { display: flex; gap: 5px; align-items: baseline; }
+.calories { grid-area: calories; --tone: #f7cdd2; padding: 12px 10px 10px; }
+.hero { font-size: clamp(52px, 17vw, 68px); font-weight: 800; line-height: 1.05; letter-spacing: -.02em; margin-bottom: 3px; }
+.calories dl { display: flex; justify-content: space-between; gap: 4px; border-top: 1px solid #1d151233; padding-top: 6px; }
+.calories dl div { flex: 1; }
 .calories dt { font-size: 13px; }
 .calories dd { font-weight: 800; font-size: 17px; }
 
-.protein { --tone: var(--scallion); }
-.carbs { --tone: var(--yolk); }
-.fat { --tone: var(--ginger); }
+/* Protein is the tall compartment down the side */
+.protein { grid-area: protein; --tone: var(--scallion); }
+.carbs { grid-area: carbs; --tone: var(--yolk); }
+.fat { grid-area: fat; --tone: var(--ginger); }
 .protein .content, .carbs .content, .fat .content { padding: 10px 4px 8px; }
 .big { font-size: 34px; font-weight: 800; line-height: 1.1; margin-top: 4px; }
 .big small { font-size: 18px; }
@@ -103,8 +119,9 @@ h2 { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: u
   background: var(--rice);
   border-radius: 8px;
   padding: 5px 2px;
-  margin: 0 3px;
-  font-size: 15px;
+  margin: 0 2px;
+  font-size: clamp(13px, 4vw, 15px);
+  white-space: nowrap;
   font-weight: 800;
 }
 
@@ -277,3 +294,19 @@ dialog h3 { font-size: 15px; margin-top: 18px; padding-top: 12px; border-top: 2p
 .chart .grid { stroke: #f7f2e626; stroke-width: 1; }
 .chart .dot { fill: var(--muted); stroke: var(--walnut); stroke-width: 2; }
 .chart .trend { fill: none; stroke: var(--yolk); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+
+/* Recent foods: tap the name to change the amount, or Add to repeat it */
+.recent { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #1d151222; }
+.recent .food { flex: 1; min-width: 0; border: 0; overflow-wrap: anywhere; }
+.plus { min-width: 64px; min-height: 46px; border-radius: 12px; background: var(--ginger); font-weight: 800; }
+
+/* Undo, floating above the add button */
+#toast { position: fixed; z-index: 3; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 126px); max-width: 406px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 6px 6px 14px; border-radius: 14px; background: var(--rice); color: var(--ink); box-shadow: 0 8px 20px #0009; font-weight: 600; }
+#toast span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.undo { flex: 0 0 auto; min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--ink); color: var(--rice); font-weight: 800; }
+
+#reminder .check { font-size: 16px; margin-bottom: 12px; border: 0; }
+#reminder .check input { accent-color: var(--ginger); }
+.time-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.time-row label { margin: 0; font-size: 16px; }
+input[type="time"] { width: 150px; min-height: 46px; padding: 6px 10px; border: 0; border-radius: 12px; background: var(--rice); color: var(--ink); font: inherit; font-size: 17px; -webkit-appearance: none; appearance: none; }

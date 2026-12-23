@@ -62,10 +62,7 @@ function lineFor(name, detail, amount, extra) {
 function entryLine(entry, added) {
   const remove = el('button', { type: 'button', className: 'remove', textContent: '×' });
   remove.setAttribute('aria-label', `Remove ${entry.name}`);
-  remove.addEventListener('click', () => {
-    if (!confirm(`Remove ${entry.name}?`)) return;
-    if (save(() => Store.removeEntry(entry.id))) render();
-  });
+  remove.addEventListener('click', () => removeEntry(entry));
   const line = lineFor(entry.name,
     `${entry.detail} · P ${shown(entry, 'protein')}  C ${shown(entry, 'carbs')}  F ${shown(entry, 'fat')}`,
     shown(entry, 'kcal'), remove);
@@ -91,6 +88,7 @@ function render(added) {
   $('#day-title').textContent = dayName(viewing);
   $('#next-day').disabled = viewing === today();
   $('#set-goals').hidden = !!Store.targets();
+  remindBackup();
 
   const food = sumOf(entries, 'kcal');
   const runs = Store.runsOn(viewing);
@@ -152,6 +150,34 @@ function render(added) {
   $('#partial-note').hidden = !anyPartial;
   // The dock can add food while the Week page is open.
   if (!$('#view-week').hidden) renderWeek();
+}
+
+// Nothing else keeps a copy of the log, so ask after two weeks without a backup.
+function remindBackup() {
+  const last = Store.lastBackup();
+  const since = last ? dayKey(new Date(last)) : Store.firstEntryDate();
+  const days = since ? daysBetween(since, today()) : 0;
+  const due = $('#backup-due');
+  due.hidden = days < 14 || viewing !== today();
+  due.textContent = last ? `Last backup ${days} days ago. Back up now` : 'Never backed up. Back up now';
+}
+
+let undoTimer = null;
+function offerUndo(message, restore) {
+  const toast = $('#toast');
+  clearTimeout(undoTimer);
+  toast.replaceChildren(el('span', { textContent: message }), button('Undo', () => {
+    toast.hidden = true;
+    if (save(restore)) render();
+  }, 'undo'));
+  toast.hidden = false;
+  undoTimer = setTimeout(() => { toast.hidden = true; }, 8000);
+}
+
+function removeEntry(entry) {
+  if (!save(() => Store.removeEntry(entry.id))) return;
+  render();
+  offerUndo(`Removed ${entry.name}`, () => Store.addEntry(entry));
 }
 
 function save(action) {
@@ -295,13 +321,38 @@ function bump(food) {
   }
 }
 
-function productView(product, remembered, times = 1) {
+const GRAMS_PER_OUNCE = 28.3495;
+
+// The numbers for an amount of a food, or null if the amount is not usable.
+function portion(product, unit, n, leaveOut = true) {
+  const set = unit === 'serving' ? product.perServing : product.per100;
+  if (!set || !Number.isFinite(n) || n <= 0 || n > 10000) return null;
+  const factor = unit === 'serving' ? n : (unit === 'oz' ? n * GRAMS_PER_OUNCE : n) / 100;
+  const values = Lookup.scale(set, factor);
+  if (leaveOut) for (const key of suspects(product)) values[key] = null;
+  const detail = unit === 'serving' ? `${n} × ${product.servingLabel}` : `${n} ${unit === 'oz' ? 'oz' : 'g/ml'}`;
+  return { values, detail, atLeast: (product.atLeast || []).filter((key) => values[key] !== null) };
+}
+
+const itemFor = (product, pick) => ({
+  name: product.name,
+  detail: pick.detail,
+  code: product.code,
+  ...pick.values,
+  ...(pick.atLeast.length ? { atLeast: pick.atLeast } : {}),
+});
+
+// `times` asks for a number of servings; otherwise the last amount comes back.
+function productView(product, remembered, times) {
   const byServing = product.perServing && Lookup.complete({ perServing: product.perServing });
   const byWeight = product.per100 && Lookup.complete({ per100: product.per100 });
 
   const unit = el('select', { id: 'unit' });
   if (byServing) unit.append(el('option', { value: 'serving', textContent: product.servingLabel === 'serving' ? 'servings' : `servings of ${product.servingLabel}` }));
+  if (byWeight && product.solid) unit.append(el('option', { value: 'oz', textContent: 'ounces (by weight)' }));
   if (byWeight) unit.append(el('option', { value: 'weight', textContent: 'grams or ml' }));
+  const last = times === undefined ? product.last : undefined;
+  if (last && [...unit.options].some((o) => o.value === last.unit)) unit.value = last.unit;
   const amount = el('input', { type: 'text', inputMode: 'decimal', id: 'amount', autocomplete: 'off' });
   const meal = el('select', { id: 'meal' }, ...MEAL_NAMES.map((m) => el('option', { value: m, textContent: m })));
   meal.value = defaultMeal();
@@ -316,17 +367,7 @@ function productView(product, remembered, times = 1) {
   const missing = text('', 'status');
   const add = el('button', { type: 'submit', className: 'wide solid', textContent: picking ? 'Add to recipe' : `Add to ${viewing === today() ? 'today' : dayName(viewing)}` });
 
-  // The numbers for the chosen amount, or null if the amount is not usable.
-  const chosen = () => {
-    const n = Number(amount.value.replace(',', '.'));
-    if (!Number.isFinite(n) || n <= 0 || n > 10000) return null;
-    const pick = unit.value === 'serving'
-      ? { values: Lookup.scale(product.perServing, n), detail: `${n} × ${product.servingLabel}` }
-      : { values: Lookup.scale(product.per100, n / 100), detail: `${n} g/ml` };
-    if (leaveOut.checked) for (const key of doubtful) pick.values[key] = null;
-    pick.atLeast = (product.atLeast || []).filter((key) => pick.values[key] !== null);
-    return pick;
-  };
+  const chosen = () => portion(product, unit.value, typedNumber(amount), leaveOut.checked);
 
   const update = () => {
     const pick = chosen();
@@ -341,8 +382,9 @@ function productView(product, remembered, times = 1) {
   };
 
   const resetAmount = () => {
-    amount.value = unit.value === 'serving' ? String(times) : '';
-    amount.placeholder = unit.value === 'serving' ? '' : 'g / ml';
+    const before = last?.unit === unit.value ? last.n : unit.value === 'serving' ? times ?? 1 : '';
+    amount.value = String(before);
+    amount.placeholder = unit.value === 'serving' ? '' : unit.value === 'oz' ? 'oz' : 'g / ml';
     update();
   };
   unit.addEventListener('change', resetAmount);
@@ -360,17 +402,17 @@ function productView(product, remembered, times = 1) {
     event.preventDefault();
     const pick = chosen();
     if (!pick) return;
-    const item = {
-      name: product.name,
-      detail: pick.detail,
-      code: product.code,
-      ...pick.values,
-      ...(pick.atLeast.length ? { atLeast: pick.atLeast } : {}),
-    };
-    if (picking) return picking.add(item);
+    const item = itemFor(product, pick);
+    // Remember the food, and next time start from this amount.
+    const used = { ...product, usedAt: Date.now() };
+    if (!picking) used.last = { unit: unit.value, n: typedNumber(amount) };
+    if (picking) {
+      save(() => Store.saveProduct(used));
+      return picking.add(item);
+    }
     const entry = { id: newId(), date: viewing, meal: meal.value, ...item };
     if (!save(() => Store.addEntry(entry))) return;
-    if (Store.product(product.code)) save(() => Store.saveProduct({ ...product, usedAt: Date.now() }));
+    save(() => Store.saveProduct(used));
     finishAdding(entry);
   });
 
@@ -410,6 +452,7 @@ function refreshSetup(message = '') {
     : 'Not set yet. Example numbers are showing.';
   $('#run-percent').value = String(Math.round(runShare() * 100));
   $('#usda-key').value = Store.usdaKey();
+  renderReminder();
   $('#setup-status').textContent = message;
 }
 
@@ -448,6 +491,7 @@ async function restore(file) {
 
 /* ---------- start ---------- */
 
+$('#backup-due').addEventListener('click', async () => { await backUp(); render(); });
 $('#set-goals').addEventListener('click', goalsView);
 $('#run-percent').addEventListener('change', (event) => {
   if (!save(() => Store.setSetting('runPercent', Number(event.target.value)))) return;
@@ -495,9 +539,11 @@ document.addEventListener('visibilitychange', () => {
     resumeCamera?.();
     if (followingToday) viewing = today();
     render();
+    askWeight(); // the app may have been left open overnight
   }
 });
 
 render();
+askWeight();
 navigator.storage?.persist?.();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

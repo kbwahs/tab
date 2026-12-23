@@ -53,6 +53,7 @@
       </section>
 
       <button type="button" class="wide" id="set-goals">These are example goals. Set yours</button>
+      <button type="button" class="wide" id="backup-due" hidden></button>
       <p class="note" id="partial-note" hidden>+ means “at least”: something is missing that number.</p>
 
       <div id="day-actions"></div>
@@ -81,6 +82,9 @@
         <option value="100">100%</option>
       </select>
 
+      <h2>Weigh-in reminder</h2>
+      <div id="reminder"></div>
+
       <h2>Backup</h2>
       <p>Your food log lives only on this phone. Save a backup now and then.</p>
       <p id="last-backup"></p>
@@ -89,7 +93,7 @@
       <input type="file" id="restore-file" accept=".json,application/json" hidden>
 
       <h2>Second food database (optional)</h2>
-      <p>Open Food Facts is always used. For more US products, you can add your own free USDA key. It stays on this phone and is left out of backups.</p>
+      <p>Open Food Facts is always used. Your own free USDA key adds more US products and lets you search by name. It stays on this phone and is left out of backups.</p>
       <p><a href="https://fdc.nal.usda.gov/api-key-signup" target="_blank" rel="noopener noreferrer">Get a free USDA key</a></p>
       <label for="usda-key">USDA key</label>
       <input type="text" id="usda-key" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
@@ -100,6 +104,8 @@
     </section>
   </main>
 
+  <div id="toast" role="status" hidden></div>
+
   <nav class="dock" aria-label="Main">
     <div class="actions">
       <button type="button" class="scan" id="open-scan">Scan barcode</button>
@@ -108,7 +114,7 @@
     <div class="tabs">
       <button type="button" data-view="today" aria-current="page">Today</button>
       <button type="button" data-view="saved">Saved</button>
-      <button type="button" data-view="week">Week</button>
+      <button type="button" data-view="week">Progress</button>
       <button type="button" data-view="setup">Setup</button>
     </div>
   </nav>
@@ -130,6 +136,7 @@
   <script src="js/goals.js"></script>
   <script src="js/trends.js"></script>
   <script src="js/week.js"></script>
+  <script src="js/reminder.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

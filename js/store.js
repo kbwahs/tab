@@ -37,7 +37,9 @@ const Store = (() => {
 
   const weightOk = (w) => isObject(w) && /^\d{4}-\d{2}-\d{2}$/.test(w.date) && w.pounds > 0 && w.pounds < 2000;
   const settingsOk = (s) => isObject(s)
-    && (s.runPercent === undefined || (s.runPercent >= 0 && s.runPercent <= 100));
+    && (s.runPercent === undefined || (s.runPercent >= 0 && s.runPercent <= 100))
+    && (s.reminder === undefined || (isObject(s.reminder)
+      && Object.values(s.reminder).every((v) => /^(\d\d:\d\d)?$/.test(v))));
 
   const valid = (d) => isObject(d) && d.version === 1
     && Array.isArray(d.entries) && d.entries.every(entryOk)
@@ -71,6 +73,7 @@ const Store = (() => {
   return {
     entriesOn: (date) => data.entries.filter((e) => e.date === date),
     hasEntriesBefore: (date) => data.entries.some((e) => e.date < date),
+    firstEntryDate: () => data.entries.map((e) => e.date).sort()[0],
     addEntry: (entry) => commit({ ...data, entries: [...data.entries, entry] }),
     removeEntry: (id) => commit({ ...data, entries: data.entries.filter((e) => e.id !== id) }),
     addEntries: (list) => commit({ ...data, entries: [...data.entries, ...list] }),

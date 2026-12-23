@@ -70,6 +70,7 @@ const Store = (() => {
 
   return {
     entriesOn: (date) => data.entries.filter((e) => e.date === date),
+    hasEntriesBefore: (date) => data.entries.some((e) => e.date < date),
     addEntry: (entry) => commit({ ...data, entries: [...data.entries, entry] }),
     removeEntry: (id) => commit({ ...data, entries: data.entries.filter((e) => e.id !== id) }),
     addEntries: (list) => commit({ ...data, entries: [...data.entries, ...list] }),

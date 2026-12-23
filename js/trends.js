@@ -276,7 +276,7 @@ function renderWeek() {
     if (save(() => Store.saveWeight({ date: today(), pounds }))) { renderWeek(); render(); }
   });
 
-  const content = [el('h1', { textContent: 'Weight' }), form];
+  const content = [...weekSummary(), el('h2', { textContent: 'Weight' }), form];
   if (recent.length) {
     content.push(text(`Trend: ${all.at(-1).trend.toFixed(1)} lb`, 'status'), ...chart(recent),
       text('Dots are weigh-ins. The line is the trend.', 'fine'));
@@ -301,7 +301,6 @@ function renderWeek() {
         return lineFor(shortDate(w.date), `trend ${w.trend.toFixed(1)}`, `${w.pounds} lb`, remove);
       })));
   }
-  content.push(el('p', { className: 'fine', textContent: 'The weekly summary arrives in step 7.' }));
   $('#view-week').replaceChildren(...content);
 }
 

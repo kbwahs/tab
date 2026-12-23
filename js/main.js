@@ -150,6 +150,8 @@ function render(added) {
       rest < 0 ? `${fmt(-rest)}${unit} over` : `${partial ? '≤' : ''}${fmt(rest)}${unit} left`));
   }
   $('#partial-note').hidden = !anyPartial;
+  // The dock can add food while the Week page is open.
+  if (!$('#view-week').hidden) renderWeek();
 }
 
 function save(action) {

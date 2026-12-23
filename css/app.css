@@ -261,6 +261,17 @@ dialog h3 { font-size: 15px; margin-top: 18px; padding-top: 12px; border-top: 2p
 .page input[type="text"] { min-width: 0; }
 .page .code-form button { background: var(--ginger); color: var(--ink); }
 .page details summary { color: var(--rice); }
+/* The weekly summary reuses the tray */
+.page .tray h2 { margin: 0; color: inherit; }
+.page .calories.over h2 { color: var(--rice); }
+.page .tray p { margin-bottom: 0; }
+.page .tray .sub { margin-bottom: 12px; }
+.page .daynav h1 { margin: 0; }
+.center { text-align: center; }
+.page .facts { margin-top: 18px; }
+.page .facts div { gap: 12px; border-bottom-color: #f7f2e61f; }
+.page .facts dd { text-align: right; }
+
 .chart { display: block; width: 100%; height: auto; touch-action: manipulation; }
 .chart text { fill: var(--muted); font-size: 11px; }
 .chart .grid { stroke: #f7f2e626; stroke-width: 1; }

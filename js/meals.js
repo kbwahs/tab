@@ -277,7 +277,29 @@ function renderSaved() {
       ? recipes.map((r) => rowButton(r.name, `1 serving · ${shown({ ...r.perServing, atLeast: r.atLeast }, 'kcal')} cal`, () => productView(r, true)))
       : [text('None yet. A recipe adds up its ingredients and divides by servings.')]),
     button('New recipe', newRecipe, 'wide solid'),
-    el('h2', { textContent: 'My foods' }),
-    text('Single foods you scanned or typed in are under + Add food.'),
+    el('h2', { textContent: 'Favorites' }),
+    ...favorites(),
   );
+}
+
+const FAVORITES = { days: 30, times: 2, most: 10 };
+
+// The foods logged most often lately.
+function favorites() {
+  const used = new Map();
+  for (let ago = FAVORITES.days - 1; ago >= 0; ago -= 1) {
+    for (const entry of Store.entriesOn(daysAgo(ago))) {
+      if (!entry.code || !Store.product(entry.code)) continue; // quick adds and deleted foods
+      used.set(entry.code, { count: (used.get(entry.code)?.count || 0) + 1, last: entry.date });
+    }
+  }
+  const top = [...used]
+    .filter(([, u]) => u.count >= FAVORITES.times)
+    .sort(([, a], [, b]) => b.count - a.count || b.last.localeCompare(a.last))
+    .slice(0, FAVORITES.most);
+  if (!top.length) return [text(`Foods you log at least twice in ${FAVORITES.days} days show up here.`)];
+  return [
+    text(`Your most logged foods in the last ${FAVORITES.days} days.`, 'fine'),
+    ...top.map(([code, u]) => recentRow(Store.product(code), `${u.count} times`)),
+  ];
 }

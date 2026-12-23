@@ -518,6 +518,8 @@ sheet.addEventListener('close', () => {
   draft = null;
   Scanner.stop();
   $('#sheet-body').replaceChildren();
+  // A food may have been scanned, edited or deleted while the sheet was open.
+  if (!$('#view-saved').hidden) renderSaved();
 });
 
 $('#backup').addEventListener('click', backUp);

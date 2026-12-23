@@ -301,7 +301,9 @@ dialog h3 { font-size: 15px; margin-top: 18px; padding-top: 12px; border-top: 2p
 /* Recent foods: tap the name to change the amount, or Add to repeat it */
 .recent { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #1d151222; }
 .recent .food { flex: 1; min-width: 0; border: 0; overflow-wrap: anywhere; }
-.plus { min-width: 64px; min-height: 46px; border-radius: 12px; background: var(--ginger); font-weight: 800; }
+.page .recent { border-bottom-color: #f7f2e61f; }
+.page .recent .food { border: 0; }
+.plus { color: var(--ink); min-width: 64px; min-height: 46px; border-radius: 12px; background: var(--ginger); font-weight: 800; }
 
 /* Undo, floating above the add button */
 #toast { position: fixed; z-index: 3; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 126px); max-width: 406px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 6px 6px 14px; border-radius: 14px; background: var(--rice); color: var(--ink); box-shadow: 0 8px 20px #0009; font-weight: 600; }

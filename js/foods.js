@@ -50,11 +50,11 @@ function addFoodView() {
 }
 
 // A recent food: the name opens it, the button adds the same amount as last time.
-function recentRow(food) {
+function recentRow(food, note) {
   const last = food.last || (food.perServing ? { unit: 'serving', n: 1 } : null);
   const pick = last && portion(food, last.unit, last.n);
-  const open = rowButton(food.name,
-    pick ? `${pick.detail} · ${shown({ ...pick.values, atLeast: pick.atLeast }, 'kcal')} cal` : 'Choose an amount',
+  const amount = pick ? `${pick.detail} · ${shown({ ...pick.values, atLeast: pick.atLeast }, 'kcal')} cal` : 'Choose an amount';
+  const open = rowButton(food.name, note ? `${note} · ${amount}` : amount,
     () => productView(food, true));
   const row = el('div', { className: 'recent' }, open);
   if (pick) {

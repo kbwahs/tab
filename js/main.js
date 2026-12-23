@@ -94,7 +94,7 @@ function render(added) {
 
   const food = sumOf(entries, 'kcal');
   const runs = Store.runsOn(viewing);
-  const burned = runs.reduce((n, r) => n + r.kcal, 0);
+  const burned = runCredit(runs);
   const budget = TARGET.kcal + burned; // the goal leaves running out, so this counts it once
   const left = budget - food.total;
   const calories = setBox('kcal', food.total / budget, left < 0);
@@ -130,6 +130,8 @@ function render(added) {
     meals.append(el('section', { className: 'meal' }, heading('Exercise'), ...runs.map(runLine)));
   }
   $('#day-actions').replaceChildren(button('Log a run', runView));
+  if (viewing === today()) $('#day-actions').prepend(button('What fits?', whatFits));
+  if (hasSuggestion()) $('#day-actions').append(button('New calorie goal suggestion', reviewView, 'wide solid'));
   if (Store.entriesOn(dayBefore(viewing)).length) {
     $('#day-actions').append(button(viewing === today() ? 'Copy yesterday' : 'Copy the day before', copyView));
   }
@@ -291,7 +293,7 @@ function bump(food) {
   }
 }
 
-function productView(product, remembered) {
+function productView(product, remembered, times = 1) {
   const byServing = product.perServing && Lookup.complete({ perServing: product.perServing });
   const byWeight = product.per100 && Lookup.complete({ per100: product.per100 });
 
@@ -337,7 +339,7 @@ function productView(product, remembered) {
   };
 
   const resetAmount = () => {
-    amount.value = unit.value === 'serving' ? '1' : '';
+    amount.value = unit.value === 'serving' ? String(times) : '';
     amount.placeholder = unit.value === 'serving' ? '' : 'g / ml';
     update();
   };
@@ -392,6 +394,7 @@ function showView(name) {
   });
   if (name === 'setup') refreshSetup();
   if (name === 'saved') renderSaved();
+  if (name === 'week') renderWeek();
 }
 
 function refreshSetup(message = '') {
@@ -403,6 +406,7 @@ function refreshSetup(message = '') {
   $('#goal-summary').textContent = goals
     ? `${fmt(goals.kcal)} calories · protein ${fmt(goals.protein)}g · carbs ${fmt(goals.carbs)}g · fat ${fmt(goals.fat)}g`
     : 'Not set yet. Example numbers are showing.';
+  $('#run-percent').value = String(Math.round(runShare() * 100));
   $('#usda-key').value = Store.usdaKey();
   $('#setup-status').textContent = message;
 }
@@ -433,6 +437,7 @@ async function restore(file) {
     TARGET = Store.targets() || EXAMPLE;
     render();
     renderSaved();
+    renderWeek();
     refreshSetup('Backup restored.');
   } catch (error) {
     refreshSetup(error.message);
@@ -442,6 +447,11 @@ async function restore(file) {
 /* ---------- start ---------- */
 
 $('#set-goals').addEventListener('click', goalsView);
+$('#run-percent').addEventListener('change', (event) => {
+  if (!save(() => Store.setSetting('runPercent', Number(event.target.value)))) return;
+  render();
+  refreshSetup('Saved.');
+});
 $('#edit-goals').addEventListener('click', goalsView);
 $('#prev-day').addEventListener('click', () => moveDay(-1));
 $('#next-day').addEventListener('click', () => moveDay(1));

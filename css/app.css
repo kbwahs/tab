@@ -255,3 +255,14 @@ dialog h3 { font-size: 15px; margin-top: 18px; padding-top: 12px; border-top: 2p
 
 #day-actions { display: flex; gap: 8px; }
 #day-actions .wide { flex: 1; }
+
+#day-actions { flex-wrap: wrap; }
+#day-actions .wide { flex: 1 1 40%; }
+.page input[type="text"] { min-width: 0; }
+.page .code-form button { background: var(--ginger); color: var(--ink); }
+.page details summary { color: var(--rice); }
+.chart { display: block; width: 100%; height: auto; touch-action: manipulation; }
+.chart text { fill: var(--muted); font-size: 11px; }
+.chart .grid { stroke: #f7f2e626; stroke-width: 1; }
+.chart .dot { fill: var(--muted); stroke: var(--walnut); stroke-width: 2; }
+.chart .trend { fill: none; stroke: var(--yolk); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }

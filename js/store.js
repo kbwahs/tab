@@ -35,13 +35,19 @@ const Store = (() => {
   const runOk = (r) => isObject(r) && typeof r.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date)
     && r.miles > 0 && Number.isFinite(r.kcal) && r.kcal >= 0;
 
+  const weightOk = (w) => isObject(w) && /^\d{4}-\d{2}-\d{2}$/.test(w.date) && w.pounds > 0 && w.pounds < 2000;
+  const settingsOk = (s) => isObject(s)
+    && (s.runPercent === undefined || (s.runPercent >= 0 && s.runPercent <= 100));
+
   const valid = (d) => isObject(d) && d.version === 1
     && Array.isArray(d.entries) && d.entries.every(entryOk)
     && isObject(d.products) && Object.values(d.products).every(productOk)
     && (d.meals === undefined || (Array.isArray(d.meals) && d.meals.every(mealOk)))
     && (d.targets === undefined || targetsOk(d.targets))
     && (d.profile === undefined || isObject(d.profile))
-    && (d.runs === undefined || (Array.isArray(d.runs) && d.runs.every(runOk)));
+    && (d.runs === undefined || (Array.isArray(d.runs) && d.runs.every(runOk)))
+    && (d.weights === undefined || (Array.isArray(d.weights) && d.weights.every(weightOk)))
+    && (d.settings === undefined || settingsOk(d.settings));
 
   function load() {
     const raw = localStorage.getItem(DATA);
@@ -72,6 +78,11 @@ const Store = (() => {
     runsOn: (date) => (data.runs || []).filter((r) => r.date === date),
     addRun: (run) => commit({ ...data, runs: [...(data.runs || []), run] }),
     removeRun: (id) => commit({ ...data, runs: (data.runs || []).filter((r) => r.id !== id) }),
+    weights: () => [...(data.weights || [])].sort((a, b) => a.date.localeCompare(b.date)),
+    saveWeight: (w) => commit({ ...data, weights: [...(data.weights || []).filter((x) => x.date !== w.date), w] }),
+    removeWeight: (date) => commit({ ...data, weights: (data.weights || []).filter((w) => w.date !== date) }),
+    settings: () => data.settings || {},
+    setSetting: (key, value) => commit({ ...data, settings: { ...(data.settings || {}), [key]: value } }),
     targets: () => data.targets,
     profile: () => data.profile,
     saveGoals: (targets, profile) => commit({ ...data, targets, profile }),

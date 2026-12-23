@@ -188,7 +188,9 @@ function runView() {
   const update = () => {
     const { run } = read();
     error.textContent = '';
-    preview.textContent = run ? `${run.estimated ? 'About ' : ''}${fmt(run.kcal)} extra calories to eat.` : '';
+    preview.textContent = run
+      ? `${run.estimated ? 'About ' : ''}${fmt(run.kcal)} burned; ${fmt(runCredit([run]))} added to your budget (${Math.round(runShare() * 100)}%).`
+      : '';
   };
   for (const node of [miles, minutes, pounds, watch]) node.addEventListener('input', update);
 
@@ -209,7 +211,7 @@ function runView() {
     if (!save(() => Store.addRun({ id: newId(), date: viewing, ...run }))) return;
     sheet.close();
     render();
-    bump({ kcal: run.kcal });
+    bump({ kcal: runCredit([run]) });
     scrollTo({ top: 0 });
   });
 
@@ -226,8 +228,9 @@ function runLine(run) {
   const detail = [
     run.minutes ? `${fmt(run.minutes)} min` : '',
     run.estimated ? 'estimate' : 'from your watch',
+    `+${fmt(runCredit([run]))} to budget`,
   ].filter(Boolean).join(' · ');
-  const line = lineFor(`Run, ${run.miles} mi`, detail, `+${fmt(run.kcal)}`, remove);
+  const line = lineFor(`Run, ${run.miles} mi`, detail, fmt(run.kcal), remove);
   line.classList.add('run');
   return line;
 }

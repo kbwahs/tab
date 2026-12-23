@@ -88,9 +88,19 @@ function renderReminder() {
   status.setAttribute('role', 'status');
   const inputs = {};
 
+  const summary = el('summary', {});
+  const count = () => {
+    const n = Object.values(Store.settings().reminder || {}).filter(Boolean).length;
+    summary.textContent = `Reminder times (${n ? `${n} ${n === 1 ? 'day' : 'days'} set` : 'none set'})`;
+  };
+  count();
+
   const store = () => {
     const next = Object.fromEntries(Object.entries(inputs).map(([code, input]) => [code, input.value]));
-    if (save(() => Store.setSetting('reminder', next))) status.textContent = 'Times saved. Make the calendar file to apply them.';
+    if (save(() => Store.setSetting('reminder', next))) {
+      status.textContent = 'Times saved. Make the calendar file to apply them.';
+      count();
+    }
   };
   const row = (id, label, value, onChange) => {
     const input = el('input', { type: 'time', id, value });
@@ -113,10 +123,11 @@ function renderReminder() {
 
   $('#reminder').replaceChildren(
     el('label', { className: 'check' }, prompt, el('span', { textContent: 'Ask for my weight when I first open the app each day' })),
-    text('Pick a time for each day. Leave a day blank for no reminder.'),
-    all.box, ...rows,
-    button('Add to my calendar', () => shareReminder(status), 'wide solid'),
-    status,
+    el('details', {}, summary,
+      text('Pick a time for each day. Leave a day blank for no reminder.'),
+      all.box, ...rows,
+      button('Add to my calendar', () => shareReminder(status), 'wide solid'),
+      status),
     el('details', {}, el('summary', { textContent: 'How this works' }),
       text('Your iPhone’s Calendar app sends the notification, so it arrives even when Tab is closed.'),
       text('Tap the button, choose “Save to Files”, then open that file in Files and tap “Add All”. Put it in its own calendar named Weigh-in.'),

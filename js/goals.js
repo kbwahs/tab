@@ -18,8 +18,15 @@ const Goals = (() => {
     ['500', 'Gain about 1 lb a week'],
   ];
 
+  // Grams of protein per pound, and the most of the calories it may take.
+  const PROTEIN = [
+    ['standard', 'Standard (0.8 g per lb)'],
+    ['high', 'High (1 g per lb)'],
+  ];
+  const PROTEIN_RULES = { standard: [0.8, 0.3], high: [1, 0.35] };
+
   // Returns { targets, note } or { error }.
-  function calculate({ sex, age, feet, inches, pounds, activity, aim }) {
+  function calculate({ sex, age, feet, inches, pounds, activity, aim, protein: level }) {
     if (sex !== 'female' && sex !== 'male') return { error: 'Choose female or male. The formula needs it.' };
     if (!(age >= 1 && age <= 110)) return { error: 'Enter your age in years.' };
     if (age < 18) return { error: 'This formula is for adults. Ask a doctor for your numbers, then type them below.' };
@@ -43,7 +50,9 @@ const Goals = (() => {
       notes.push(`Raised to ${fmt(floor)}, the lowest this app will suggest.`);
     }
 
-    const protein = Math.round(Math.min(0.8 * pounds, (kcal * 0.3) / 4));
+    const [perPound, share] = PROTEIN_RULES[level] || PROTEIN_RULES.standard;
+    const protein = Math.round(Math.min(perPound * pounds, (kcal * share) / 4));
+    if (protein < Math.round(perPound * pounds)) notes.push(`Protein is capped at ${share * 100}% of your calories.`);
     const fat = Math.round((kcal * 0.3) / 9);
     const carbs = Math.round((kcal - protein * 4 - fat * 9) / 4);
     return {
@@ -52,7 +61,7 @@ const Goals = (() => {
     };
   }
 
-  return { ACTIVITY, AIMS, calculate };
+  return { ACTIVITY, AIMS, PROTEIN, calculate };
 })();
 
 const GOAL_FIELDS = [
@@ -79,9 +88,10 @@ function goalsView() {
     age: input('age', profile.age),
     feet: input('feet', profile.feet),
     inches: input('inches', profile.inches),
-    pounds: input('pounds', profile.pounds, 'decimal'),
+    pounds: input('pounds', Store.weights().at(-1)?.pounds ?? profile.pounds, 'decimal'),
     activity: select('activity', Goals.ACTIVITY, profile.activity),
     aim: select('aim', Goals.AIMS, profile.aim ?? '0'),
+    protein: select('level', Goals.PROTEIN, profile.protein),
   };
   const goals = Object.fromEntries(GOAL_FIELDS.map(([key]) => [key, input(key, current?.[key])]));
 
@@ -93,6 +103,7 @@ function goalsView() {
     pounds: stats.pounds.value.trim() === '' ? null : typedNumber(stats.pounds),
     activity: stats.activity.value,
     aim: stats.aim.value,
+    protein: stats.protein.value,
   });
 
   const note = text('', 'status');
@@ -100,11 +111,35 @@ function goalsView() {
   const error = text('', 'status');
   error.setAttribute('role', 'alert');
 
-  const calculate = button('Calculate my goals', () => {
+  // Keeps the goals along with the stats that were typed.
+  const keep = (targets) => {
+    const clean = Object.fromEntries(Object.entries(readProfile()).filter(([, v]) => v !== null && !Number.isNaN(v)));
+    if (!save(() => Store.saveGoals(targets, clean))) return false;
+    TARGET = targets;
+    render();
+    return true;
+  };
+
+  const finish = () => {
+    sheet.close();
+    showView('today');
+    render();
+    scrollTo({ top: 0 });
+  };
+  const done = button('Done', finish, 'wide solid');
+  done.hidden = true;
+
+  // Calculating saves straight away; the boxes below are for changing a number.
+  const calculate = button('Calculate and use these goals', () => {
     const result = Goals.calculate(readProfile());
-    note.textContent = result.error || `${result.note} Check the numbers below, then save.`;
-    if (result.targets) for (const [key] of GOAL_FIELDS) goals[key].value = result.targets[key];
     error.textContent = '';
+    done.hidden = true;
+    if (result.error) { note.textContent = result.error; return; }
+    const t = result.targets;
+    for (const [key] of GOAL_FIELDS) goals[key].value = t[key];
+    if (!keep(t)) return;
+    note.textContent = `Saved. Your goals are now ${fmt(t.kcal)} calories, protein ${t.protein}g, carbs ${t.carbs}g, fat ${t.fat}g. ${result.note}`;
+    done.hidden = false;
   });
 
   const pair = (a, b) => el('div', { className: 'pair' }, a, b);
@@ -115,7 +150,8 @@ function goalsView() {
     labelled('Weight (lb)', stats.pounds),
     labelled('Daily activity, not counting runs', stats.activity),
     labelled('Goal', stats.aim),
-    calculate, note,
+    labelled('Protein', stats.protein),
+    calculate, note, done,
     el('h3', { textContent: 'Your daily goals' }),
     text('Edit any number, or skip the calculator and type your own.', 'fine'),
     labelled('Calories', goals.kcal),
@@ -123,7 +159,7 @@ function goalsView() {
     pair(labelled('Fat (g)', goals.fat), labelled('Fiber (g)', goals.fiber)),
     pair(labelled('Sugar limit (g)', goals.sugar), labelled('Sodium limit (mg)', goals.sodium)),
     error,
-    el('button', { type: 'submit', className: 'wide solid', textContent: 'Save goals' }));
+    el('button', { type: 'submit', className: 'wide solid', textContent: 'Save my changes' }));
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -137,14 +173,7 @@ function goalsView() {
       }
       targets[key] = Math.round(n);
     }
-    const typed = readProfile();
-    const clean = Object.fromEntries(Object.entries(typed).filter(([, v]) => v !== null && !Number.isNaN(v)));
-    if (!save(() => Store.saveGoals(targets, clean))) return;
-    TARGET = targets;
-    sheet.close();
-    showView('today');
-    render();
-    scrollTo({ top: 0 });
+    if (keep(targets)) finish();
   });
 
   openSheet('Daily goals', text('An estimate to start from, not medical advice. Stays on this phone.', 'fine'), form);

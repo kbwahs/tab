@@ -38,6 +38,7 @@ const Store = (() => {
   const weightOk = (w) => isObject(w) && /^\d{4}-\d{2}-\d{2}$/.test(w.date) && w.pounds > 0 && w.pounds < 2000;
   const settingsOk = (s) => isObject(s)
     && (s.runPercent === undefined || (s.runPercent >= 0 && s.runPercent <= 100))
+    && (s.goalPounds === undefined || s.goalPounds === null || (s.goalPounds >= 60 && s.goalPounds <= 800))
     && (s.reminder === undefined || (isObject(s.reminder)
       && Object.values(s.reminder).every((v) => /^(\d\d:\d\d)?$/.test(v))));
 

@@ -212,7 +212,46 @@ function reviewView() {
   update();
 }
 
-/* ---------- the Week page: weight and goal check ---------- */
+/* ---------- goal weight ---------- */
+
+// What to say about reaching the goal weight. A date needs a real trend behind it.
+function goalOutlook(goal) {
+  const all = trendOf(Store.weights());
+  if (!all.length) return 'Log a weigh-in to see how far you have to go.';
+  const togo = goal - all.at(-1).trend;
+  if (Math.abs(togo) < 0.5) return 'You are at your goal weight.';
+  const left = `${Math.abs(togo).toFixed(1)} lb to ${togo < 0 ? 'lose' : 'gain'}.`;
+  const recent = all.filter((w) => w.date >= daysAgo(28));
+  if (recent.length < NEED.weighIns || daysBetween(recent[0].date, recent.at(-1).date) < NEED.span) {
+    return `${left} A date appears after ${NEED.weighIns} weigh-ins spread over ${NEED.span} days in the last 4 weeks.`;
+  }
+  const perDay = slopeOf(recent);
+  if (perDay * togo <= 0 || Math.abs(perDay * 7) < 0.1) return `${left} Your weight is not moving toward it at the moment.`;
+  const days = Math.ceil(togo / perDay);
+  if (days > 730) return `${left} At this pace it is more than two years away.`;
+  const date = new Date(`${today()}T12:00`);
+  date.setDate(date.getDate() + days);
+  const when = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return `${left} At your pace over the last 4 weeks, around ${when}.`;
+}
+
+function goalWeight() {
+  const goal = Store.settings().goalPounds;
+  const input = el('input', { type: 'text', inputMode: 'decimal', id: 'goal-weight', autocomplete: 'off', value: goal ?? '' });
+  const error = el('p', { className: 'status' });
+  const form = el('form', { className: 'code-form', noValidate: true },
+    el('label', { htmlFor: 'goal-weight', textContent: 'Goal weight (lb), optional' }),
+    el('div', { className: 'pair' }, input, el('button', { type: 'submit', textContent: 'Set' })), error);
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const pounds = input.value.trim() === '' ? null : typedNumber(input); // blank removes it
+    if (pounds !== null && !(pounds >= 60 && pounds <= 800)) { error.textContent = 'Enter a weight in pounds.'; return; }
+    if (save(() => Store.setSetting('goalPounds', pounds))) renderWeek();
+  });
+  return goal ? [form, text(goalOutlook(goal))] : [form];
+}
+
+/* ---------- the Progress page: weight and goal check ---------- */
 
 function chart(points) {
   const NS = 'http://www.w3.org/2000/svg';
@@ -283,6 +322,8 @@ function renderWeek() {
   } else {
     content.push(text('No weigh-ins yet. Weigh at the same time of day, a few times a week.'));
   }
+
+  content.push(...goalWeight());
 
   const data = reviewData();
   const needs = stillNeeded(data);

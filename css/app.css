@@ -15,6 +15,9 @@
 
 /* Faint walnut grain */
 html {
+  /* iPhone home screen apps lift the bottom bar off the edge on pages too short
+     to scroll. Making every page a little taller than the screen prevents it. */
+  min-height: calc(100% + env(safe-area-inset-top));
   background:
     repeating-linear-gradient(92deg, #0000 0 7px, #ffffff06 7px 9px, #0000 9px 23px, #00000024 23px 26px, #0000 26px 41px),
     var(--walnut);

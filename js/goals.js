@@ -149,3 +149,85 @@ function goalsView() {
 
   openSheet('Daily goals', text('An estimate to start from, not medical advice. Stays on this phone.', 'fine'), form);
 }
+
+/* ---------- runs ---------- */
+
+// Extra calories from a run, over what you would have burned resting anyway.
+// The daily goal already covers resting, so counting the total would count it twice.
+const runCalories = (miles, pounds) => Math.round(0.63 * pounds * miles);
+
+function runView() {
+  const earlier = Store.allRuns().filter((r) => r.pounds).at(-1);
+  const input = (id, value, mode, placeholder = '') => el('input', {
+    type: 'text', id: `run-${id}`, inputMode: mode, autocomplete: 'off', value: value ?? '', placeholder,
+  });
+  const miles = input('miles', '', 'decimal');
+  const minutes = input('minutes', '', 'decimal', 'Optional');
+  const pounds = input('pounds', Store.profile()?.pounds ?? earlier?.pounds, 'decimal');
+  const watch = input('watch', '', 'numeric', 'Optional');
+  const preview = text('', 'status');
+  const error = text('', 'status');
+  error.setAttribute('role', 'alert');
+
+  const read = () => {
+    const run = {
+      miles: typedNumber(miles),
+      minutes: minutes.value.trim() ? typedNumber(minutes) : null,
+      pounds: pounds.value.trim() ? typedNumber(pounds) : null,
+    };
+    const own = watch.value.trim() ? typedNumber(watch) : null;
+    if (!(run.miles > 0 && run.miles <= 200)) return { problem: 'Enter how many miles you ran.' };
+    if (run.minutes !== null && !(run.minutes > 0 && run.minutes <= 3000)) return { problem: 'Enter minutes as a number, or leave it blank.' };
+    if (own !== null) {
+      if (!(own > 0 && own <= 20000)) return { problem: 'Enter calories as a number, or leave it blank.' };
+      return { run: { ...run, kcal: Math.round(own), estimated: false } };
+    }
+    if (!(run.pounds >= 60 && run.pounds <= 800)) return { problem: 'Enter your weight in pounds.' };
+    return { run: { ...run, kcal: runCalories(run.miles, run.pounds), estimated: true } };
+  };
+  const update = () => {
+    const { run } = read();
+    error.textContent = '';
+    preview.textContent = run ? `${run.estimated ? 'About ' : ''}${fmt(run.kcal)} extra calories to eat.` : '';
+  };
+  for (const node of [miles, minutes, pounds, watch]) node.addEventListener('input', update);
+
+  const form = el('form', { noValidate: true },
+    el('div', { className: 'pair' }, labelled('Miles', miles), labelled('Minutes', minutes)),
+    labelled('Your weight (lb)', pounds),
+    labelled('Calories from your watch', watch),
+    text('Use the watch’s active calories, not total.', 'fine'),
+    preview, error,
+    el('button', { type: 'submit', className: 'wide solid', textContent: 'Log run' }));
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const { run, problem } = read();
+    if (problem) { error.textContent = problem; return; }
+    const same = Store.runsOn(viewing).some((r) => r.miles === run.miles);
+    if (same && !confirm(`A ${run.miles} mile run is already logged for this day. Add another?`)) return;
+    if (!save(() => Store.addRun({ id: newId(), date: viewing, ...run }))) return;
+    sheet.close();
+    render();
+    bump({ kcal: run.kcal });
+    scrollTo({ top: 0 });
+  });
+
+  openSheet('Log a run', form);
+}
+
+function runLine(run) {
+  const remove = el('button', { type: 'button', className: 'remove', textContent: '×' });
+  remove.setAttribute('aria-label', `Remove ${run.miles} mile run`);
+  remove.addEventListener('click', () => {
+    if (!confirm(`Remove the ${run.miles} mile run?`)) return;
+    if (save(() => Store.removeRun(run.id))) render();
+  });
+  const detail = [
+    run.minutes ? `${fmt(run.minutes)} min` : '',
+    run.estimated ? 'estimate' : 'from your watch',
+  ].filter(Boolean).join(' · ');
+  const line = lineFor(`Run, ${run.miles} mi`, detail, `+${fmt(run.kcal)}`, remove);
+  line.classList.add('run');
+  return line;
+}

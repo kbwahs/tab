@@ -93,8 +93,12 @@ function render(added) {
   $('#set-goals').hidden = !!Store.targets();
 
   const food = sumOf(entries, 'kcal');
-  const left = TARGET.kcal - food.total;
-  const calories = setBox('kcal', food.total / TARGET.kcal, left < 0);
+  const runs = Store.runsOn(viewing);
+  const burned = runs.reduce((n, r) => n + r.kcal, 0);
+  const budget = TARGET.kcal + burned; // the goal leaves running out, so this counts it once
+  const left = budget - food.total;
+  const calories = setBox('kcal', food.total / budget, left < 0);
+  calories.querySelector('[data-run]').textContent = `+${fmt(burned)}`;
   calories.querySelector('[data-word]').textContent = left < 0 ? 'over' : 'left';
   calories.querySelector('[data-rest]').textContent = (food.partial && left >= 0 ? '≤' : '') + fmt(Math.abs(left));
   calories.querySelector('[data-food]').textContent = fmt(food.total) + (food.partial ? '+' : '');
@@ -122,7 +126,10 @@ function render(added) {
       ...items.map((e) => entryLine(e, added)),
       button('Save as meal', () => saveMealView(meal, items), 'quiet')));
   }
-  $('#day-actions').replaceChildren();
+  if (runs.length) {
+    meals.append(el('section', { className: 'meal' }, heading('Exercise'), ...runs.map(runLine)));
+  }
+  $('#day-actions').replaceChildren(button('Log a run', runView));
   if (Store.entriesOn(dayBefore(viewing)).length) {
     $('#day-actions').append(button(viewing === today() ? 'Copy yesterday' : 'Copy the day before', copyView));
   }

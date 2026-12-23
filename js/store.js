@@ -32,12 +32,16 @@ const Store = (() => {
 
   const targetsOk = (t) => nutrientsOk(t) && NUTRIENTS.every((k) => t[k] > 0);
 
+  const runOk = (r) => isObject(r) && typeof r.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date)
+    && r.miles > 0 && Number.isFinite(r.kcal) && r.kcal >= 0;
+
   const valid = (d) => isObject(d) && d.version === 1
     && Array.isArray(d.entries) && d.entries.every(entryOk)
     && isObject(d.products) && Object.values(d.products).every(productOk)
     && (d.meals === undefined || (Array.isArray(d.meals) && d.meals.every(mealOk)))
     && (d.targets === undefined || targetsOk(d.targets))
-    && (d.profile === undefined || isObject(d.profile));
+    && (d.profile === undefined || isObject(d.profile))
+    && (d.runs === undefined || (Array.isArray(d.runs) && d.runs.every(runOk)));
 
   function load() {
     const raw = localStorage.getItem(DATA);
@@ -64,6 +68,10 @@ const Store = (() => {
     removeEntry: (id) => commit({ ...data, entries: data.entries.filter((e) => e.id !== id) }),
     addEntries: (list) => commit({ ...data, entries: [...data.entries, ...list] }),
     updateEntry: (entry) => commit({ ...data, entries: data.entries.map((e) => (e.id === entry.id ? entry : e)) }),
+    allRuns: () => data.runs || [],
+    runsOn: (date) => (data.runs || []).filter((r) => r.date === date),
+    addRun: (run) => commit({ ...data, runs: [...(data.runs || []), run] }),
+    removeRun: (id) => commit({ ...data, runs: (data.runs || []).filter((r) => r.id !== id) }),
     targets: () => data.targets,
     profile: () => data.profile,
     saveGoals: (targets, profile) => commit({ ...data, targets, profile }),

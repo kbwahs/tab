@@ -67,6 +67,10 @@ function entryLine(entry, added) {
     `${entry.detail} · P ${shown(entry, 'protein')}  C ${shown(entry, 'carbs')}  F ${shown(entry, 'fat')}`,
     shown(entry, 'kcal'), remove);
   if (entry.id === added) line.classList.add('added');
+  // Changing this moves the food to another meal.
+  const meal = mealChip(entry.meal, `Meal for ${entry.name}`);
+  meal.addEventListener('change', () => moveEntry(entry, meal.value));
+  line.append(meal);
   // Tap the food to change its amount or meal.
   const what = line.querySelector('.what');
   what.setAttribute('role', 'button');
@@ -172,6 +176,12 @@ function offerUndo(message, restore) {
   }, 'undo'));
   toast.hidden = false;
   undoTimer = setTimeout(() => { toast.hidden = true; }, 8000);
+}
+
+function moveEntry(entry, meal) {
+  if (!save(() => Store.updateEntry({ ...entry, meal }))) return;
+  render(entry.id);
+  offerUndo(`Moved ${entry.name} to ${meal}`, () => Store.updateEntry(entry));
 }
 
 function removeEntry(entry) {

@@ -301,6 +301,7 @@ dialog h3 { font-size: 15px; margin-top: 18px; padding-top: 12px; border-top: 2p
 /* Recent foods: tap the name to change the amount, or Add to repeat it */
 .recent { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #1d151222; }
 .recent .food { flex: 1; min-width: 0; border: 0; overflow-wrap: anywhere; }
+.recent-side { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 6px 0; }
 .page .recent { border-bottom-color: #f7f2e61f; }
 .page .recent .food { border: 0; }
 .plus { color: var(--ink); min-width: 64px; min-height: 46px; border-radius: 12px; background: var(--ginger); font-weight: 800; }
@@ -315,3 +316,9 @@ dialog h3 { font-size: 15px; margin-top: 18px; padding-top: 12px; border-top: 2p
 .time-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .time-row label { margin: 0; font-size: 16px; }
 input[type="time"] { width: 150px; min-height: 46px; padding: 6px 10px; border: 0; border-radius: 12px; background: var(--rice); color: var(--ink); font: inherit; font-size: 17px; -webkit-appearance: none; appearance: none; }
+/* Meal picker on a food. 16px keeps iPhone from zooming in. */
+select.meal-chip { width: auto; min-height: 36px; padding: 2px 8px; border: 1.5px solid currentColor; border-radius: 10px; background: transparent; color: inherit; font-size: 16px; font-weight: 700; }
+select.meal-chip option { color: var(--ink); }
+.line { flex-wrap: wrap; row-gap: 6px; }
+.line > .meal-chip { flex: 0 0 auto; margin-right: auto; color: var(--muted); }
+.line > .what { flex-basis: 50%; }

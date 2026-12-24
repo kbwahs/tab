@@ -10,6 +10,15 @@ const mealSelect = (value) => {
 };
 const labelled = (label, control) => el('div', {}, el('label', { htmlFor: control.id, textContent: label }), control);
 
+// The small meal picker that sits on a food.
+function mealChip(value, label) {
+  const select = el('select', { className: 'meal-chip' },
+    ...MEAL_NAMES.map((m) => el('option', { value: m, textContent: m })));
+  select.value = value;
+  select.setAttribute('aria-label', label);
+  return select;
+}
+
 // A logged food without its day, for keeping in a meal or recipe.
 function itemFrom(entry) {
   const { id, date, meal, ...item } = entry;

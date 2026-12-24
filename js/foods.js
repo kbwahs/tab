@@ -12,7 +12,7 @@ function addFoodView() {
     .sort((a, b) => (b.usedAt || 0) - (a.usedAt || 0) || a.name.localeCompare(b.name));
   const content = [];
   const recent = foods.filter((f) => f.usedAt).slice(0, 6);
-  if (recent.length) content.push(el('label', { textContent: 'Recent' }), ...recent.map(recentRow));
+  if (recent.length) content.push(el('label', { textContent: 'Recent' }), ...recent.map((food) => recentRow(food)));
   content.push(
     button('Search by name', searchView, 'wide solid'),
     button('New food', () => foodForm()),
@@ -58,6 +58,7 @@ function recentRow(food, note) {
     () => productView(food, true));
   const row = el('div', { className: 'recent' }, open);
   if (pick) {
+    const meal = picking ? null : mealChip(defaultMeal(), `Meal for ${food.name}`);
     const add = button('Add', () => {
       const item = itemFor(food, pick);
       const used = { ...food, usedAt: Date.now() };
@@ -65,13 +66,13 @@ function recentRow(food, note) {
         save(() => Store.saveProduct(used));
         return picking.add(item);
       }
-      const entry = { id: newId(), date: viewing, meal: defaultMeal(), ...item };
+      const entry = { id: newId(), date: viewing, meal: meal.value, ...item };
       if (!save(() => Store.addEntry(entry))) return;
       save(() => Store.saveProduct(used));
       finishAdding(entry);
     }, 'plus');
     add.setAttribute('aria-label', `Add ${food.name}, ${pick.detail}`);
-    row.append(add);
+    row.append(el('div', { className: 'recent-side' }, ...(meal ? [meal] : []), add));
   }
   return row;
 }

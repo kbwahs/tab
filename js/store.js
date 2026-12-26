@@ -42,6 +42,10 @@ const Store = (() => {
     && (s.reminder === undefined || (isObject(s.reminder)
       && Object.values(s.reminder).every((v) => /^(\d\d:\d\d)?$/.test(v))));
 
+  // Days the person has said to count (true) or leave out (false).
+  const marksByDayOk = (m) => isObject(m)
+    && Object.entries(m).every(([date, v]) => /^\d{4}-\d{2}-\d{2}$/.test(date) && typeof v === 'boolean');
+
   const valid = (d) => isObject(d) && d.version === 1
     && Array.isArray(d.entries) && d.entries.every(entryOk)
     && isObject(d.products) && Object.values(d.products).every(productOk)
@@ -50,7 +54,8 @@ const Store = (() => {
     && (d.profile === undefined || isObject(d.profile))
     && (d.runs === undefined || (Array.isArray(d.runs) && d.runs.every(runOk)))
     && (d.weights === undefined || (Array.isArray(d.weights) && d.weights.every(weightOk)))
-    && (d.settings === undefined || settingsOk(d.settings));
+    && (d.settings === undefined || settingsOk(d.settings))
+    && (d.dayMarks === undefined || marksByDayOk(d.dayMarks));
 
   function load() {
     const raw = localStorage.getItem(DATA);
@@ -86,6 +91,8 @@ const Store = (() => {
     weights: () => [...(data.weights || [])].sort((a, b) => a.date.localeCompare(b.date)),
     saveWeight: (w) => commit({ ...data, weights: [...(data.weights || []).filter((x) => x.date !== w.date), w] }),
     removeWeight: (date) => commit({ ...data, weights: (data.weights || []).filter((w) => w.date !== date) }),
+    dayMark: (date) => data.dayMarks?.[date],
+    setDayMark: (date, counts) => commit({ ...data, dayMarks: { ...(data.dayMarks || {}), [date]: counts } }),
     settings: () => data.settings || {},
     setSetting: (key, value) => commit({ ...data, settings: { ...(data.settings || {}), [key]: value } }),
     targets: () => data.targets,

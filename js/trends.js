@@ -53,7 +53,6 @@ function reviewData() {
   const span = first ? daysBetween(first, last) : 0;
   const days = [];
   if (first) {
-    const goal = (Store.targets() || EXAMPLE).kcal;
     for (let n = 28; n >= 1; n -= 1) {
       const date = daysAgo(n);
       if (date < first || date > last) continue;
@@ -61,8 +60,7 @@ function reviewData() {
       if (!entries.length) continue;
       const sum = sumOf(entries, 'kcal');
       if (sum.partial) continue;
-      // A day far under the goal was probably not logged in full.
-      days.push({ date, kcal: sum.total, use: sum.total >= goal * 0.5 });
+      days.push({ date, kcal: sum.total, use: dayCounts(date) });
     }
   }
   return { weights, first, last, span, days };
@@ -163,7 +161,7 @@ function reviewView() {
     day.box = box;
     return el('label', { className: 'check' }, box, el('span', {},
       el('span', { className: 'name', textContent: `${shortDate(day.date)}: ${fmt(day.kcal)} cal` }),
-      ...(day.use ? [] : [el('span', { className: 'detail', textContent: 'Looks incomplete, so left out' })])));
+      ...(day.use ? [] : [el('span', { className: 'detail', textContent: 'Not counted' })])));
   });
 
   const done = () => {

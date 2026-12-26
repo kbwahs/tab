@@ -117,6 +117,8 @@ function render(added) {
       rest < 0 ? `${fmt(-rest)}g over` : `${partial ? '≤' : ''}${fmt(rest)}g left`;
   }
 
+  renderDayStatus(entries);
+
   const meals = $('#meals');
   meals.replaceChildren();
   for (const meal of MEAL_NAMES) {
@@ -154,6 +156,23 @@ function render(added) {
   $('#partial-note').hidden = !anyPartial;
   // The dock can add food while the Week page is open.
   if (!$('#view-week').hidden) renderWeek();
+}
+
+// A finished day can be left out of the stats, or counted despite looking partial.
+function renderDayStatus(entries) {
+  const box = $('#day-status');
+  box.replaceChildren();
+  if (viewing >= today() || !entries.length) return;
+  const date = viewing;
+  const mark = (counts) => { if (save(() => Store.setDayMark(date, counts))) render(); };
+  if (dayCounts(date)) {
+    box.append(button('Didn’t log it all? Leave this day out', () => mark(false), 'quiet'));
+  } else {
+    box.append(
+      text(Store.dayMark(date) === false ? 'Not counted in your stats: you marked it as not fully logged.'
+        : 'Not counted in your stats: it is under half your calorie goal.', 'note'),
+      button('Count it anyway', () => mark(true)));
+  }
 }
 
 // Nothing else keeps a copy of the log, so ask after two weeks without a backup.

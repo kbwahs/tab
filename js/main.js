@@ -112,9 +112,11 @@ function render(added) {
     anyPartial ||= partial;
     const rest = TARGET[key] - total;
     const box = setBox(key, total / TARGET[key], rest < 0);
-    box.querySelector('[data-eaten]').replaceChildren(fmt(total) + (partial ? '+' : ''), el('small', { textContent: 'g' }));
-    box.querySelector('[data-rest]').textContent =
-      rest < 0 ? `${fmt(-rest)}g over` : `${partial ? '≤' : ''}${fmt(rest)}g left`;
+    // What's left sits in the empty part of the box, what's eaten in the filled part.
+    box.querySelector('[data-rest]').replaceChildren(
+      (partial && rest >= 0 ? '≤' : '') + fmt(Math.abs(rest)), el('small', { textContent: 'g' }));
+    box.querySelector('[data-word]').textContent = rest < 0 ? 'over' : 'left';
+    box.querySelector('[data-eaten]').textContent = `${fmt(total)}${partial ? '+' : ''}g eaten`;
   }
 
   renderDayStatus(entries);

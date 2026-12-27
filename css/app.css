@@ -365,3 +365,7 @@ select.meal-chip option { color: var(--ink); }
 .line { flex-wrap: wrap; row-gap: 6px; }
 .line > .meal-chip { flex: 0 0 auto; margin-right: auto; color: var(--muted); }
 .line > .what { flex-basis: 50%; }
+
+/* Paste from Claude */
+textarea { display: block; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; resize: vertical; }
+.pasted-food { margin-bottom: 14px; padding-bottom: 4px; border-bottom: 2px solid #1d151233; }

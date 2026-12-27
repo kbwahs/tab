@@ -11,6 +11,7 @@ function addFoodView() {
     .filter((f) => !picking || f.code !== draft.code)
     .sort((a, b) => (b.usedAt || 0) - (a.usedAt || 0) || a.name.localeCompare(b.name));
   const content = [];
+  if (!picking) content.push(button('Paste from Claude', pasteFromClaude, 'wide solid'));
   const recent = foods.filter((f) => f.usedAt).slice(0, 6);
   if (recent.length) content.push(el('label', { textContent: 'Recent' }), ...recent.map((food) => recentRow(food)));
   content.push(

@@ -123,10 +123,10 @@ function searchView() {
     if (!picking) content.push(button('Open Setup', () => { sheet.close(); showView('setup'); }, 'wide solid'));
     return openSheet('Search by name', ...content);
   }
-  const input = el('input', { type: 'text', id: 'name-search', autocomplete: 'off', placeholder: 'banana, chicken breast…' });
+  const input = el('input', { type: 'text', id: 'name-search', autocomplete: 'off', placeholder: 'banana, or a brand' });
   const results = el('div', {});
   const form = el('form', { className: 'code-form' },
-    el('label', { htmlFor: 'name-search', textContent: 'Food name' }),
+    el('label', { htmlFor: 'name-search', textContent: 'Food or brand name' }),
     el('div', { className: 'pair' }, input, el('button', { type: 'submit', textContent: 'Search' })));
   let latest = 0;
   form.addEventListener('submit', async (event) => {
@@ -145,11 +145,18 @@ function searchView() {
       return;
     }
     if (mine !== latest) return;
-    results.replaceChildren(...(found.length
-      ? found.map((food) => rowButton(food.name, `100 g · ${shown(food.per100, 'kcal')} cal`,
-        // Keep the amount you used before, if you have logged this food already.
-        () => productView(Store.product(food.code) || food, !!Store.product(food.code))))
-      : [text('Nothing found. Try a simpler name.', 'status')]));
+    // Keep the amount you used before, if you have logged this food already.
+    const row = (food) => {
+      const set = food.perServing || food.per100;
+      const per = food.perServing ? food.servingLabel : '100 g/ml';
+      return rowButton(food.name, [food.brand, per, `${shown(set, 'kcal')} cal`].filter(Boolean).join(' · '),
+        () => productView(Store.product(food.code) || food, !!Store.product(food.code)));
+    };
+    const group = (title, foods) => (foods.length ? [el('h3', { textContent: title }), ...foods.map(row)] : []);
+    const content = [...group('Basic foods', found.basic.slice(0, 8)), ...group('Brand names', found.brands.slice(0, 25))];
+    if (!content.length) content.push(text('Nothing found. Try fewer words, such as the brand and one more.', 'status'));
+    if (found.partial) content.push(text('Part of the search did not answer. Try again for the rest.', 'fine'));
+    results.replaceChildren(...content);
   });
   openSheet('Search by name', form, results);
   input.focus();

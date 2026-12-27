@@ -87,6 +87,10 @@ const Lookup = (() => {
     const food = json?.foods?.find((f) => trim(f.gtinUpc) === trim(code));
     if (!food) return null;
 
+    return branded(food, code);
+  }
+
+  function branded(food, code) {
     // Search results list branded foods per 100 g or 100 ml.
     const get = (id) => num(food.foodNutrients?.find((x) => x.nutrientId === id)?.value);
     const per100 = {
@@ -106,13 +110,37 @@ const Lookup = (() => {
       source: 'USDA FoodData Central',
       servingLabel: household && size ? `${household} (${size})` : household || size || '1 serving',
       servingGrams: grams,
+      solid: !!grams && unit.startsWith('g'),
       per100: hasAny(per100) ? per100 : null,
       perServing: grams && hasAny(per100) ? scale(per100, grams / 100) : null,
     };
   }
 
-  // Generic foods (fruit, meat, vegetables), listed per 100 g.
+  // Database names are often ALL CAPS.
+  const calm = (s) => (s === s.toUpperCase() ? s.toLowerCase().replace(/(^|[\s(/-])[a-z]/g, (c) => c.toUpperCase()) : s);
+
+  // Packaged products by product or brand name. One row per barcode.
+  async function searchBrands(name, key) {
+    const json = await getJson('https://api.nal.usda.gov/fdc/v1/foods/search?dataType=Branded'
+      + `&pageSize=40&requireAllWords=true&query=${encodeURIComponent(name)}&api_key=${encodeURIComponent(key)}`);
+    const seen = new Set();
+    return (json?.foods || []).map((food) => {
+      const digits = String(food.gtinUpc || '').replace(/\D/g, '').replace(/^0+/, '');
+      const code = digits.length >= 6 && digits.length <= 14 ? digits.padStart(12, '0') : `usda-${food.fdcId}`;
+      const product = branded(food, code);
+      return { ...product, name: calm(product.name), brand: calm(product.brand) };
+    }).filter((p) => complete(p) && !seen.has(p.code) && seen.add(p.code));
+  }
+
+  // Basic foods and brand-name products together; one list failing still shows the other.
   async function search(name, key) {
+    const [basic, brands] = await Promise.allSettled([searchBasic(name, key), searchBrands(name, key)]);
+    if (basic.status === 'rejected' && brands.status === 'rejected') throw basic.reason;
+    return { basic: basic.value || [], brands: brands.value || [], partial: basic.status !== brands.status };
+  }
+
+  // Generic foods (fruit, meat, vegetables), listed per 100 g.
+  async function searchBasic(name, key) {
     const json = await getJson('https://api.nal.usda.gov/fdc/v1/foods/search?dataType=Foundation,SR%20Legacy'
       + `&pageSize=25&requireAllWords=true&query=${encodeURIComponent(name)}&api_key=${encodeURIComponent(key)}`);
     return (json?.foods || []).map((food) => {

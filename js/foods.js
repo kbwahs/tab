@@ -84,6 +84,7 @@ function quickView() {
     return { input, box: labelled(label, input) };
   };
   const name = box('name', 'Name (optional)', 'text');
+  name.input.autocapitalize = 'words';
   const numbers = {
     kcal: box('kcal', 'Calories'), protein: box('protein', 'Protein (g)'),
     carbs: box('carbs', 'Carbs (g)'), fat: box('fat', 'Fat (g)'),
@@ -174,7 +175,7 @@ function foodForm(from = {}) {
   };
   const number = (key, label) => field(key, label, doubtful.includes(key) ? '' : set[key], { inputMode: 'decimal' });
 
-  const name = field('name', 'Name', from.name, { maxLength: 80 });
+  const name = field('name', 'Name', from.name, { maxLength: 80, autocapitalize: 'words' });
   const serving = field('serving', 'Serving', from.perServing ? from.servingLabel : from.per100 ? '100 g' : '', { maxLength: 40, placeholder: '1 cup, 2 slices, 40 g' });
   const numbers = {
     kcal: number('kcal', 'Calories'),

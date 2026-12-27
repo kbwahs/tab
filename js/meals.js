@@ -1,4 +1,4 @@
-// Editing the log, copying a day, saved meals and recipes.
+// Editing and copying logged foods, saved meals and recipes.
 'use strict';
 
 const newId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -74,9 +74,21 @@ function entryView(entry) {
     const values = n === before ? {} : Lookup.scale(entry, n / before);
     return { ...entry, ...values, meal: meal.value, detail: n === before ? entry.detail : detailFor(n) };
   };
+  // From an earlier day: the same food, meal and amount, added to today.
+  const copy = entry.date < today() ? button('Copy to Today', () => {
+    const next = changed();
+    if (!next) return;
+    const copied = { ...next, id: newId(), date: today() };
+    if (!save(() => Store.addEntry(copied))) return;
+    sheet.close();
+    render(); // stay on this day, so more foods can be copied
+    offerUndo(`Copied ${copied.name} to today’s ${copied.meal}`, () => Store.removeEntry(copied.id));
+  }, 'wide solid') : null;
+
   const update = () => {
     const next = changed();
     submit.disabled = !next;
+    if (copy) copy.disabled = !next;
     preview.textContent = next ? summary(next) : '';
   };
   amount.addEventListener('input', update);
@@ -90,51 +102,10 @@ function entryView(entry) {
     if (next && save(() => Store.updateEntry(next))) finishAdding(next);
   });
 
-  openSheet(entry.name, text(entry.detail, 'fine'), form, button('Remove from this day', () => {
+  openSheet(entry.name, text(entry.detail, 'fine'), ...(copy ? [copy] : []), form, button('Remove from this day', () => {
     sheet.close();
     removeEntry(entry);
   }));
-  update();
-}
-
-/* ---------- copy the day before ---------- */
-
-const dayBefore = (key) => {
-  const date = new Date(`${key}T12:00`);
-  date.setDate(date.getDate() - 1);
-  return dayKey(date);
-};
-
-function copyView() {
-  const source = Store.entriesOn(dayBefore(viewing));
-  const groups = MEAL_NAMES.map((name) => ({ name, items: source.filter((e) => e.meal === name) }))
-    .filter((g) => g.items.length);
-  const submit = el('button', { type: 'submit', className: 'wide solid' });
-  const chosen = () => groups.filter((g) => g.box.checked).flatMap((g) => g.items);
-  const update = () => {
-    const n = chosen().length;
-    submit.disabled = !n;
-    submit.textContent = `Copy ${n} ${n === 1 ? 'food' : 'foods'}`;
-  };
-
-  const rows = groups.map((group) => {
-    group.box = el('input', { type: 'checkbox', checked: true });
-    group.box.addEventListener('change', update);
-    return el('label', { className: 'check' }, group.box, el('span', {},
-      el('span', { className: 'name', textContent: group.name }),
-      el('span', { className: 'detail', textContent: group.items.map((i) => i.name).join(', ') })));
-  });
-
-  const form = el('form', {}, ...rows, submit);
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const copies = chosen().map((e) => ({ ...e, id: newId(), date: viewing }));
-    if (copies.length && save(() => Store.addEntries(copies))) finishAdding(combined(copies));
-  });
-
-  const content = [form];
-  if (Store.entriesOn(viewing).length) content.unshift(text('These are added to what is already logged.', 'fine'));
-  openSheet(viewing === today() ? 'Copy yesterday' : 'Copy the day before', ...content);
   update();
 }
 

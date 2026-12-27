@@ -136,9 +136,6 @@ function render(added) {
   $('#day-actions').replaceChildren(button('Log a run', runView));
   if (viewing === today()) $('#day-actions').prepend(button('What fits?', whatFits));
   if (hasSuggestion()) $('#day-actions').append(button('New calorie goal suggestion', reviewView, 'wide solid'));
-  if (Store.entriesOn(dayBefore(viewing)).length) {
-    $('#day-actions').append(button(viewing === today() ? 'Copy yesterday' : 'Copy the day before', copyView));
-  }
   if (!entries.length) {
     meals.append(el('p', { className: 'empty', textContent: 'Nothing logged yet. Tap Scan barcode to start.' }));
   }

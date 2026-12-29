@@ -47,7 +47,8 @@ function addFoodView() {
   }
 
   content.push(button('Scan barcode', scanView), numberEntry());
-  openSheet(picking ? 'Add ingredient' : 'Add food', ...content);
+  if (picking?.swapping) content.unshift(text(`Pick a replacement for “${picking.swapping}”, using the same amount.`, 'status'));
+  openSheet(picking ? (picking.swapping ? 'Swap ingredient' : 'Add ingredient') : 'Add food', ...content);
 }
 
 // A recent food: the name opens it, the button adds the same amount as last time.
@@ -125,7 +126,7 @@ function searchView() {
     if (!picking) content.push(button('Open Setup', () => { sheet.close(); showView('setup'); }, 'wide solid'));
     return openSheet('Search by name', ...content);
   }
-  const input = el('input', { type: 'text', id: 'name-search', autocomplete: 'off', placeholder: 'banana, or a brand' });
+  const input = el('input', { type: 'text', id: 'name-search', autocomplete: 'off', placeholder: 'banana, or a brand', value: picking?.swapping?.split(',')[0] || '' });
   const results = el('div', {});
   const form = el('form', { className: 'code-form' },
     el('label', { htmlFor: 'name-search', textContent: 'Food or brand name' }),

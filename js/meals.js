@@ -185,17 +185,12 @@ function recipeForm() {
   name.addEventListener('input', () => { draft.name = name.value; draft.changed = true; });
   servings.addEventListener('input', () => { draft.servings = servings.value; draft.changed = true; update(); });
 
-  const list = el('div', {}, ...draft.items.map((item, index) => {
-    const remove = el('button', { type: 'button', className: 'remove', textContent: '×' });
-    remove.setAttribute('aria-label', `Remove ${item.name}`);
-    remove.addEventListener('click', () => { draft.items.splice(index, 1); draft.changed = true; recipeForm(); });
-    return lineFor(item.name, item.detail, shown(item, 'kcal'), remove);
-  }));
-
-  const addIngredient = button('Add ingredient', () => {
+  // Picks a food, then puts it in the list with `place`.
+  const pick = (place, swapping) => {
     picking = {
+      swapping,
       add(item) {
-        draft.items.push(item);
+        place(item);
         draft.changed = true;
         picking = null;
         recipeForm();
@@ -203,9 +198,24 @@ function recipeForm() {
       back() { picking = null; recipeForm(); },
     };
     addFoodView();
-  });
+  };
+
+  const list = el('div', {}, ...draft.items.map((item, index) => {
+    const remove = el('button', { type: 'button', className: 'remove', textContent: '×' });
+    remove.setAttribute('aria-label', `Remove ${item.name}`);
+    remove.addEventListener('click', () => { draft.items.splice(index, 1); draft.changed = true; recipeForm(); });
+    const line = lineFor(item.name,
+      `${item.detail} · P ${shown(item, 'protein')}  C ${shown(item, 'carbs')}  F ${shown(item, 'fat')}`,
+      shown(item, 'kcal'), remove);
+    const swap = button('Swap', () => pick((next) => { draft.items[index] = next; }, item.name), 'quiet');
+    swap.setAttribute('aria-label', `Swap ${item.name}`);
+    return el('div', {}, line, swap);
+  }));
+
+  const addIngredient = button('Add ingredient', () => pick((item) => draft.items.push(item)));
 
   const form = el('form', { noValidate: true },
+    ...(draft.notes || []).map((note) => text(note, 'warning')),
     labelled('Recipe name', name), labelled('Servings it makes', servings),
     list, addIngredient, each, error,
     el('button', { type: 'submit', className: 'wide solid', textContent: 'Save recipe' }));
@@ -257,6 +267,7 @@ function renderSaved() {
       ? recipes.map((r) => rowButton(r.name, `1 serving · ${shown({ ...r.perServing, atLeast: r.atLeast }, 'kcal')} cal`, () => productView(r, true)))
       : [text('None yet. A recipe adds up its ingredients and divides by servings.')]),
     button('New recipe', newRecipe, 'wide solid'),
+    button('Paste a recipe from Claude', pasteFromClaude),
     el('h2', { textContent: 'Favorites' }),
     ...favorites(),
   );

@@ -1,5 +1,4 @@
 :root {
-  --walnut: #2a1b14;
   --lacquer: #100c0b;
   --rice: #f7f2e6;
   --ink: #1d1512;
@@ -8,8 +7,6 @@
   --red: #a3342a;
   --red-deep: #571a17;
   --gold: #c9a35a;
-  --ginger: #f2a9b4;
-  --scallion: #a3c97a;
   --yolk: #f6c445;
   --font: ui-rounded, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
@@ -317,15 +314,11 @@ dialog .remove { color: #5d514a; }
 
 dialog h3 { font-size: 15px; margin-top: 18px; padding-top: 12px; border-top: 2px solid #1d151233; }
 
-#day-actions { display: flex; gap: 8px; }
-#day-actions .wide { flex: 1; }
-
-#day-actions { flex-wrap: wrap; }
+#day-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 #day-actions .wide { flex: 1 1 40%; }
 .page input[type="text"] { min-width: 0; }
 .page .code-form button { background: var(--red); color: var(--rice); }
 .page details summary { color: var(--ink); }
-.page .tray .detail { color: inherit; }
 /* The weekly summary reuses the tray */
 .page .tray h2 { margin: 0; color: inherit; }
 .page .calories.over h2 { color: var(--rice); }
@@ -356,17 +349,9 @@ dialog h3 { font-size: 15px; margin-top: 18px; padding-top: 12px; border-top: 2p
 #toast span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .undo { flex: 0 0 auto; min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--ink); color: var(--rice); font-weight: 800; }
 
-#reminder .check { font-size: 16px; margin-bottom: 12px; border: 0; }
-#reminder .check input { accent-color: var(--red); }
-.time-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
-.time-row label { margin: 0; font-size: 16px; }
-input[type="time"] { width: 150px; min-height: 46px; padding: 6px 10px; border: 0; border-radius: 12px; background: var(--rice); color: var(--ink); font: inherit; font-size: 17px; -webkit-appearance: none; appearance: none; }
-/* Meal picker on a food. 16px keeps iPhone from zooming in. */
+/* Meal picker on a recent food. 16px keeps iPhone from zooming in. */
 select.meal-chip { width: auto; min-height: 36px; padding: 2px 8px; border: 1.5px solid currentColor; border-radius: 10px; background: transparent; color: inherit; font-size: 16px; font-weight: 700; }
 select.meal-chip option { color: var(--ink); }
-.line { flex-wrap: wrap; row-gap: 6px; }
-.line > .meal-chip { flex: 0 0 auto; margin-right: auto; color: var(--muted); }
-.line > .what { flex-basis: 50%; }
 
 /* Paste from Claude */
 textarea { display: block; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; resize: vertical; }

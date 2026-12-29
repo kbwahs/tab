@@ -18,7 +18,6 @@ function addFoodView() {
     button('Search by name', searchView, 'wide solid'),
     button('New food', () => foodForm()),
   );
-  if (!picking) content.push(button('Quick add (not saved)', quickView));
   if (!picking && Store.meals().length) {
     content.push(el('label', { textContent: 'My meals' }), el('div', { className: 'foods short' },
       ...Store.meals().map((m) => rowButton(m.name, `${m.items.length} ${m.items.length === 1 ? 'food' : 'foods'}`, () => mealView(m)))));
@@ -46,7 +45,8 @@ function addFoodView() {
     show();
   }
 
-  content.push(button('Scan barcode', scanView), numberEntry());
+  // Elsewhere the main bar has Scan barcode; a recipe being built covers it.
+  if (picking) content.push(button('Scan barcode', scanView), numberEntry());
   if (picking?.swapping) content.unshift(text(`Pick a replacement for “${picking.swapping}”, using the same amount.`, 'status'));
   openSheet(picking ? (picking.swapping ? 'Swap ingredient' : 'Add ingredient') : 'Add food', ...content);
 }
@@ -77,45 +77,6 @@ function recentRow(food, note) {
     row.append(el('div', { className: 'recent-side' }, ...(meal ? [meal] : []), add));
   }
   return row;
-}
-
-// Calories and whatever else is known, logged once and not kept as a food.
-function quickView() {
-  const box = (id, label, mode = 'decimal') => {
-    const input = el('input', { type: 'text', inputMode: mode, id: `quick-${id}`, autocomplete: 'off' });
-    return { input, box: labelled(label, input) };
-  };
-  const name = box('name', 'Name (optional)', 'text');
-  name.input.autocapitalize = 'words';
-  const numbers = {
-    kcal: box('kcal', 'Calories'), protein: box('protein', 'Protein (g)'),
-    carbs: box('carbs', 'Carbs (g)'), fat: box('fat', 'Fat (g)'),
-  };
-  const meal = mealSelect(defaultMeal());
-  const error = text('', 'status');
-  error.setAttribute('role', 'alert');
-  const pair = (a, b) => el('div', { className: 'pair' }, numbers[a].box, numbers[b].box);
-
-  const form = el('form', { noValidate: true },
-    name.box, pair('kcal', 'protein'), pair('carbs', 'fat'), labelled('Meal', meal), error,
-    el('button', { type: 'submit', className: 'wide solid', textContent: `Add to ${viewing === today() ? 'today' : dayName(viewing)}` }));
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const values = Object.fromEntries(NUTRIENTS.map((k) => [k, null])); // blank stays unknown
-    for (const [key, field] of Object.entries(numbers)) {
-      if (!field.input.value.trim()) continue;
-      const n = typedNumber(field.input);
-      if (!(n >= 0 && n <= 100000)) { error.textContent = 'Use plain numbers, or leave a box blank.'; return; }
-      values[key] = n;
-    }
-    if (Object.values(values).every((v) => v === null)) { error.textContent = 'Fill in at least one number.'; return; }
-    const entry = {
-      id: newId(), date: viewing, meal: meal.value,
-      name: name.input.value.trim() || 'Quick add', detail: '1 × quick add', ...values,
-    };
-    if (save(() => Store.addEntry(entry))) finishAdding(entry);
-  });
-  openSheet('Quick add', form);
 }
 
 // Generic foods with no barcode, from the USDA database.

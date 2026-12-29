@@ -67,10 +67,6 @@ function entryLine(entry, added) {
     `${entry.detail} · P ${shown(entry, 'protein')}  C ${shown(entry, 'carbs')}  F ${shown(entry, 'fat')}`,
     shown(entry, 'kcal'), remove);
   if (entry.id === added) line.classList.add('added');
-  // Changing this moves the food to another meal.
-  const meal = mealChip(entry.meal, `Meal for ${entry.name}`);
-  meal.addEventListener('change', () => moveEntry(entry, meal.value));
-  line.append(meal);
   // Tap the food to change its amount or meal.
   const what = line.querySelector('.what');
   what.setAttribute('role', 'button');
@@ -135,7 +131,7 @@ function render(added) {
   if (runs.length) {
     meals.append(el('section', { className: 'meal' }, heading('Exercise'), ...runs.map(runLine)));
   }
-  $('#day-actions').replaceChildren(button('Log a run', runView));
+  $('#day-actions').replaceChildren(button('Log activity', runView));
   if (viewing === today()) $('#day-actions').prepend(button('What fits?', whatFits));
   if (hasSuggestion()) $('#day-actions').append(button('New calorie goal suggestion', reviewView, 'wide solid'));
   if (!entries.length) {
@@ -194,12 +190,6 @@ function offerUndo(message, restore) {
   }, 'undo'));
   toast.hidden = false;
   undoTimer = setTimeout(() => { toast.hidden = true; }, 8000);
-}
-
-function moveEntry(entry, meal) {
-  if (!save(() => Store.updateEntry({ ...entry, meal }))) return;
-  render(entry.id);
-  offerUndo(`Moved ${entry.name} to ${meal}`, () => Store.updateEntry(entry));
 }
 
 function removeEntry(entry) {
@@ -295,7 +285,7 @@ const normalizeCode = (digits) => (digits.length === 13 && digits.startsWith('0'
 async function lookUp(scanned, fresh = false) {
   const code = normalizeCode(scanned);
   const saved = !fresh && Store.product(code);
-  if (saved) return productView(saved, true);
+  if (saved) return productView(saved, true, undefined, true);
 
   openSheet('Looking it up…', text(`Barcode ${code}`));
   const mine = request;
@@ -316,7 +306,7 @@ async function lookUp(scanned, fresh = false) {
       button('Scan another', scanView));
   }
   save(() => Store.saveProduct(product));
-  productView(product, false);
+  productView(product, false, undefined, true);
 }
 
 const defaultMeal = () => {
@@ -373,7 +363,7 @@ const itemFor = (product, pick) => ({
 });
 
 // `times` asks for a number of servings; otherwise the last amount comes back.
-function productView(product, remembered, times) {
+function productView(product, remembered, times, scanned) {
   const byServing = product.perServing && Lookup.complete({ perServing: product.perServing });
   const byWeight = product.per100 && Lookup.complete({ per100: product.per100 });
 
@@ -447,7 +437,7 @@ function productView(product, remembered, times) {
   });
 
   const origin = text(`${[product.brand, product.source].filter(Boolean).join(' · ')}${remembered ? ' · saved on this phone' : ''}${product.source === OWN || product.source === RECIPE ? '' : '. Check it against the label.'}`, 'fine');
-  const extra = [button('Scan another', scanView)];
+  const extra = scanned ? [button('Scan another', scanView)] : [];
   extra.unshift(product.source === RECIPE
     ? button('Edit recipe', () => editRecipe(product))
     : button('Edit numbers', () => foodForm(product)));

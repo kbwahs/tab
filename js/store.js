@@ -33,14 +33,14 @@ const Store = (() => {
   const targetsOk = (t) => nutrientsOk(t) && NUTRIENTS.every((k) => t[k] > 0);
 
   const runOk = (r) => isObject(r) && typeof r.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date)
-    && r.miles > 0 && Number.isFinite(r.kcal) && r.kcal >= 0;
+    && [r.miles, r.flights, r.minutes].every((v) => v === undefined || v === null || v > 0)
+    && (r.type === undefined || ['', 'run', 'walk', 'stairs', 'bike', 'lifting', 'other'].includes(r.type))
+    && (r.kcal === null || (Number.isFinite(r.kcal) && r.kcal >= 0));
 
   const weightOk = (w) => isObject(w) && /^\d{4}-\d{2}-\d{2}$/.test(w.date) && w.pounds > 0 && w.pounds < 2000;
   const settingsOk = (s) => isObject(s)
     && (s.runPercent === undefined || (s.runPercent >= 0 && s.runPercent <= 100))
-    && (s.goalPounds === undefined || s.goalPounds === null || (s.goalPounds >= 60 && s.goalPounds <= 800))
-    && (s.reminder === undefined || (isObject(s.reminder)
-      && Object.values(s.reminder).every((v) => /^(\d\d:\d\d)?$/.test(v))));
+    && (s.goalPounds === undefined || s.goalPounds === null || (s.goalPounds >= 60 && s.goalPounds <= 800));
 
   // Days the person has said to count (true) or leave out (false).
   const marksByDayOk = (m) => isObject(m)

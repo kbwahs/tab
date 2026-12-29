@@ -10,10 +10,10 @@ const daysAgo = (n) => {
 };
 const shortDate = (key) => new Date(`${key}T12:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
-/* ---------- runs: how much of the estimate goes into the budget ---------- */
+/* ---------- activity: how much of the estimate goes into the budget ---------- */
 
 const runShare = () => (Store.settings().runPercent ?? 50) / 100;
-const runCredit = (runs) => Math.round(runs.reduce((n, r) => n + r.kcal, 0) * runShare());
+const runCredit = (runs) => Math.round(runs.reduce((n, r) => n + (r.kcal ?? 0), 0) * runShare());
 
 /* ---------- trend ---------- */
 
@@ -96,7 +96,7 @@ function suggestTarget(data, chosen, aim) {
   for (let i = 0; i < days; i += 1) {
     const date = new Date(`${data.first}T12:00`);
     date.setDate(date.getDate() + i);
-    run += Store.runsOn(dayKey(date)).reduce((n, r) => n + r.kcal, 0);
+    run += Store.runsOn(dayKey(date)).reduce((n, r) => n + (r.kcal ?? 0), 0);
   }
   run /= days;
 
@@ -109,7 +109,7 @@ function suggestTarget(data, chosen, aim) {
     notes.push('Your weight is already low for your height, so this does not cut calories.');
   }
 
-  // The daily goal leaves out the part of running that gets added back.
+  // The daily goal leaves out the part of activity that gets added back.
   let kcal = burn + change - run * runShare();
   if (Math.abs(kcal - current) > 200) {
     kcal = current + Math.sign(kcal - current) * 200;
@@ -178,7 +178,7 @@ function reviewView() {
     const way = next.perWeek < -0.05 ? `losing ${Math.abs(next.perWeek).toFixed(1)} lb a week`
       : next.perWeek > 0.05 ? `gaining ${next.perWeek.toFixed(1)} lb a week` : 'holding steady';
     const content = [
-      text(`You averaged ${fmt(next.intake)} calories and were ${way}. That suggests you burn about ${fmt(next.burn)} a day, runs included.`),
+      text(`You averaged ${fmt(next.intake)} calories and were ${way}. That suggests you burn about ${fmt(next.burn)} a day, logged activity included.`),
       el('dl', { className: 'facts' }, ...[['Calories', 'kcal', ''], ['Protein', 'protein', 'g'], ['Carbs', 'carbs', 'g'], ['Fat', 'fat', 'g']]
         .map(([label, key, unit]) => el('div', {}, el('dt', { textContent: label }),
           el('dd', { textContent: `${fmt(old[key])}${unit} → ${fmt(proposed[key])}${unit}` })))),

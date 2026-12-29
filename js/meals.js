@@ -280,7 +280,7 @@ function favorites() {
   const used = new Map();
   for (let ago = FAVORITES.days - 1; ago >= 0; ago -= 1) {
     for (const entry of Store.entriesOn(daysAgo(ago))) {
-      if (!entry.code || !Store.product(entry.code)) continue; // quick adds and deleted foods
+      if (!entry.code || !Store.product(entry.code)) continue; // estimates and deleted foods
       used.set(entry.code, { count: (used.get(entry.code)?.count || 0) + 1, last: entry.date });
     }
   }

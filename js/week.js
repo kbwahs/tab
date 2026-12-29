@@ -121,8 +121,9 @@ function weekSummary() {
       ['Fiber a day', extra('fiber', 'g')],
       ['Sugar a day', extra('sugar', 'g')],
       ['Sodium a day', extra('sodium', 'mg')],
-      ['Runs', runs.length ? `${runs.length} ${runs.length === 1 ? 'run' : 'runs'}, ${Number(runs.reduce((n, r) => n + r.miles, 0).toFixed(2))} mi` : 'None'],
-      ...(runs.length ? [['Run calories added to budget', fmt(days.reduce((n, d) => n + runCredit(d.runs), 0))]] : []),
+      ['Activity', runs.length ? `${runs.length} logged` : 'None'],
+      ...(runs.some((r) => activityOf(r) === 'run' && r.miles) ? [['Miles run', String(Number(runs.filter((r) => activityOf(r) === 'run').reduce((n, r) => n + (r.miles || 0), 0).toFixed(2)))]] : []),
+      ...(runs.length ? [['Activity calories added to budget', fmt(days.reduce((n, d) => n + runCredit(d.runs), 0))]] : []),
       ['Weight trend', weekWeight(dates)],
     ];
     content.push(el('dl', { className: 'facts' }, ...facts.map(([label, value]) =>
@@ -149,7 +150,7 @@ function weekSummary() {
   return content;
 }
 
-// Whether there is food, a run or a weigh-in from before this date.
+// Whether there is food, activity or a weigh-in from before this date.
 function hasRecordsBefore(date) {
   return Store.weights().some((w) => w.date < date)
     || Store.allRuns().some((r) => r.date < date)

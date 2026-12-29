@@ -277,12 +277,14 @@ function scanView() {
     }
   });
 
-  openSheet('Scan barcode', finder, status, button('Take a photo instead', () => file.click()), file, numberEntry());
+  const tools = el('div', {});
+  openSheet('Scan barcode', finder, status, tools, button('Take a photo instead', () => file.click()), file, numberEntry());
   const camera = () => Scanner.start(video, lookUp, () => {
     finder.hidden = true;
+    tools.replaceChildren();
     resumeCamera = null;
     status.textContent = 'The live camera is not available. Take a photo of the barcode, or type the number.';
-  });
+  }, tools);
   resumeCamera = camera;
   camera();
 }

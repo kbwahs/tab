@@ -149,13 +149,15 @@ h2 { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: u
 }
 .fat { grid-area: fat; --tone: #e8b63a; --texture: repeating-linear-gradient(#0000 0 15px, #c68d1fa6 15px 17px); }
 
-/* Macro numbers sit on plain lacquer; the food rises in the space underneath */
+/* Macro boxes: the food rises all the way up, behind the numbers */
 .box:not(.calories) { background: var(--red-deep); color: var(--rice); }
-.box:not(.calories) .fill { top: 90px; height: auto; clip-path: inset(calc(100% - var(--level, 0%)) 0 0 0); transition: clip-path .55s cubic-bezier(.3, 1.25, .5, 1); }
+.box:not(.calories) .fill { top: 0; height: auto; clip-path: inset(calc(100% - var(--level, 0%)) 0 0 0); transition: clip-path .55s cubic-bezier(.3, 1.25, .5, 1); }
 .protein .content, .carbs .content, .fat .content { display: flex; flex-direction: column; height: 100%; min-height: 180px; padding: 10px 3px 8px; }
 .big { font-size: 32px; font-weight: 800; line-height: 1.1; margin-top: 4px; }
 .big small { font-size: 18px; }
 .sub { font-size: 13px; margin-bottom: 12px; }
+/* A dark halo keeps the light numbers readable once the fill is behind them */
+.box:not(.calories) :is(h2, .big, .sub) { text-shadow: 0 0 2px var(--red-deep), 0 0 4px var(--red-deep), 0 0 7px var(--red-deep), 0 1px 10px var(--red-deep); }
 .rest {
   margin-top: auto !important;
   color: var(--ink);
